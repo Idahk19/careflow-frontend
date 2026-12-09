@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -6,9 +7,11 @@ import {
   ListOrdered,
   ArrowRight,
   Clock3,
-  UserRound,
   Stethoscope,
-  CheckCircle2,
+  HeartPulse,
+  Activity,
+  Sparkles,
+  ChevronRight,
 } from "lucide-react";
 import api from "../services/api";
 import PatientSidebar from "../components/PatientSidebar";
@@ -99,10 +102,7 @@ const PatientDashboard = () => {
       return dateB - dateA;
     });
 
-  const upcomingAppointment =
-    upcomingAppointments.length > 0
-      ? upcomingAppointments[0]
-      : null;
+  const upcomingAppointment = upcomingAppointments[0] || null;
 
   const recentAppointments = [...appointments]
     .sort((a, b) => {
@@ -117,8 +117,6 @@ const PatientDashboard = () => {
       return dateB - dateA;
     })
     .slice(0, 4);
-
-  const appointmentCount = appointments.length;
 
   const formatDate = (date) => {
     if (!date) return "";
@@ -138,7 +136,6 @@ const PatientDashboard = () => {
     if (!time) return "";
 
     const [hours, minutes] = time.split(":");
-
     const date = new Date();
 
     date.setHours(Number(hours));
@@ -156,7 +153,7 @@ const PatientDashboard = () => {
         return "bg-blue-50 text-blue-700";
 
       case "CHECKED_IN":
-        return "bg-[#e1f5e8] text-green-700";
+        return "bg-emerald-50 text-emerald-700";
 
       case "COMPLETED":
         return "bg-gray-100 text-gray-600";
@@ -169,541 +166,452 @@ const PatientDashboard = () => {
     }
   };
 
+  const formatStatus = (status) => {
+    if (!status) return "Booked";
+
+    return status
+      .toLowerCase()
+      .replaceAll("_", " ")
+      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  };
+
   return (
-    <div className="min-h-screen bg-[#f5faf7]">
+    <div className="min-h-screen bg-[#f7f8f4]">
       <PatientSidebar />
 
       <main className="lg:ml-64 min-h-screen">
-    
-        <div className="px-6 sm:px-8 lg:px-10 py-8 max-w-[1600px] mx-auto">
-          <section className="mb-8">
-            <p className="text-sm text-gray-500 mb-1">
-              Welcome back,
-            </p>
+        <div className="max-w-[1450px] mx-auto px-5 sm:px-8 lg:px-12 py-7 sm:py-10">
 
-            <h2 className="text-3xl font-bold text-gray-900">
-              {patientName}
-            </h2>
-
-            <p className="text-gray-500 mt-2">
-              Here's an overview of your appointments and care.
-            </p>
-          </section>
-
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
-            <button
-              onClick={() => navigate("/appointments/book")}
-              className="bg-white rounded-2xl p-5 border border-gray-100 hover:shadow-md transition-all text-left"
-            >
-              <div className="flex items-start justify-between">
-                <div className="w-11 h-11 rounded-xl bg-[#bfe8d0] flex items-center justify-center">
-                  <CalendarPlus
-                    size={21}
-                    className="text-gray-800"
-                  />
-                </div>
-
-                <ArrowRight
-                  size={18}
-                  className="text-gray-400"
-                />
-              </div>
-
-              <h3 className="font-semibold text-gray-900 mt-5">
-                Book Appointment
-              </h3>
-
-              <p className="text-sm text-gray-500 mt-1">
-                Schedule your next visit
+          {/* Top navigation heading */}
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <p className="text-xs font-semibold tracking-[0.2em] text-[#718575]">
+                CAREFLOW / PATIENT SPACE
               </p>
-            </button>
-
-            <button
-              onClick={() => navigate("/appointments")}
-              className="bg-white rounded-2xl p-5 border border-gray-100 hover:shadow-md transition-all text-left"
-            >
-              <div className="flex items-start justify-between">
-                <div className="w-11 h-11 rounded-xl bg-[#eef7f1] flex items-center justify-center">
-                  <CalendarDays
-                    size={21}
-                    className="text-gray-700"
-                  />
-                </div>
-
-                <ArrowRight
-                  size={18}
-                  className="text-gray-400"
-                />
-              </div>
-
-              <h3 className="font-semibold text-gray-900 mt-5">
-                My Appointments
-              </h3>
-
-              <p className="text-sm text-gray-500 mt-1">
-                View your appointments
+              <p className="text-sm text-gray-500 mt-2">
+                Your personal healthcare dashboard
               </p>
-            </button>
-
-            <button
-              onClick={() => navigate("/my-queue")}
-              className="bg-white rounded-2xl p-5 border border-gray-100 hover:shadow-md transition-all text-left"
-            >
-              <div className="flex items-start justify-between">
-                <div className="w-11 h-11 rounded-xl bg-[#eef7f1] flex items-center justify-center">
-                  <ListOrdered
-                    size={21}
-                    className="text-gray-700"
-                  />
-                </div>
-
-                <ArrowRight
-                  size={18}
-                  className="text-gray-400"
-                />
-              </div>
-
-              <h3 className="font-semibold text-gray-900 mt-5">
-                My Queue
-              </h3>
-
-              <p className="text-sm text-gray-500 mt-1">
-                Check your queue position
-              </p>
-            </button>
-          </section>
-
-          <section className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
-            <div className="bg-white rounded-2xl border border-gray-100 p-5">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#bfe8d0] flex items-center justify-center">
-                  <Clock3
-                    size={19}
-                    className="text-gray-800"
-                  />
-                </div>
-
-                <div>
-                  <p className="text-sm text-gray-500">
-                    Upcoming
-                  </p>
-
-                  <p className="text-2xl font-bold text-gray-900">
-                    {upcomingAppointments.length}
-                  </p>
-                </div>
-              </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-gray-100 p-5">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#eef7f1] flex items-center justify-center">
-                  <CalendarDays
-                    size={19}
-                    className="text-gray-700"
-                  />
-                </div>
-
-                <div>
-                  <p className="text-sm text-gray-500">
-                    Appointments
-                  </p>
-
-                  <p className="text-2xl font-bold text-gray-900">
-                    {appointmentCount}
-                  </p>
-                </div>
-              </div>
+            <div className="w-11 h-11 rounded-full bg-[#e6eee5] flex items-center justify-center">
+              <HeartPulse size={22} className="text-[#28583d]" />
             </div>
-
-            <div className="bg-white rounded-2xl border border-gray-100 p-5">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#eef7f1] flex items-center justify-center">
-                  <ListOrdered
-                    size={19}
-                    className="text-gray-700"
-                  />
-                </div>
-
-                <div>
-                  <p className="text-sm text-gray-500">
-                    Queue Status
-                  </p>
-
-                  <p className="text-lg font-semibold text-gray-900">
-                    Not in queue
-                  </p>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-            <section className="bg-white rounded-2xl border border-gray-100 p-6">
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">
-                    Upcoming Appointment
-                  </h3>
-
-                  <p className="text-sm text-gray-500 mt-1">
-                    Your next scheduled visit
-                  </p>
-                </div>
-
-                <CalendarDays
-                  size={21}
-                  className="text-gray-400"
-                />
-              </div>
-
-              {loading ? (
-                <div className="py-10 text-center text-gray-500">
-                  Loading appointment...
-                </div>
-              ) : upcomingAppointment ? (
-                <div className="bg-[#f5faf7] rounded-2xl p-5">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-11 h-11 rounded-full bg-white flex items-center justify-center flex-shrink-0">
-                        <Stethoscope
-                          size={20}
-                          className="text-gray-700"
-                        />
-                      </div>
-
-                      <div className="min-w-0">
-                        <p className="font-semibold text-gray-900 truncate">
-                          {upcomingAppointment.doctor_name ||
-                            "Doctor"}
-                        </p>
-
-                        <p className="text-sm text-gray-500 truncate">
-                          {upcomingAppointment.service_name ||
-                            "Medical Consultation"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-medium flex-shrink-0 ${getStatusClass(
-                        upcomingAppointment.status
-                      )}`}
-                    >
-                      {upcomingAppointment.status || "BOOKED"}
-                    </span>
-                  </div>
-
-                  <div className="mt-6 space-y-3">
-                    <div className="flex items-center gap-3 text-sm text-gray-600">
-                      <CalendarDays size={17} />
-
-                      <span>
-                        {formatDate(
-                          upcomingAppointment.appointment_date
-                        )}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3 text-sm text-gray-600">
-                      <Clock3 size={17} />
-
-                      <span>
-                        {formatTime(
-                          upcomingAppointment.start_time
-                        )}{" "}
-                        –{" "}
-                        {formatTime(
-                          upcomingAppointment.end_time
-                        )}
-                      </span>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() =>
-                      navigate(
-                        `/appointments/${upcomingAppointment.id}`
-                      )
-                    }
-                    className="mt-6 w-full bg-gray-900 text-white py-3 rounded-xl text-sm font-medium hover:bg-gray-800 transition"
-                  >
-                    View Appointment
-                  </button>
-                </div>
-              ) : (
-                <div className="py-10 text-center">
-                  <div className="w-14 h-14 rounded-full bg-[#eef7f1] flex items-center justify-center mx-auto">
-                    <CalendarDays
-                      size={23}
-                      className="text-gray-500"
-                    />
-                  </div>
-
-                  <h4 className="font-semibold text-gray-900 mt-4">
-                    No upcoming appointments
-                  </h4>
-
-                  <p className="text-sm text-gray-500 mt-1">
-                    You don't have any upcoming appointments.
-                  </p>
-
-                  <button
-                    onClick={() =>
-                      navigate("/appointments/book")
-                    }
-                    className="mt-5 px-5 py-2.5 bg-[#bfe8d0] rounded-xl text-sm font-medium text-gray-900 hover:bg-[#aee0c2] transition"
-                  >
-                    Book Appointment
-                  </button>
-                </div>
-              )}
-            </section>
-
-            <section className="bg-white rounded-2xl border border-gray-100 p-6">
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">
-                    Today's Queue
-                  </h3>
-
-                  <p className="text-sm text-gray-500 mt-1">
-                    Your current queue status
-                  </p>
-                </div>
-
-                <ListOrdered
-                  size={21}
-                  className="text-gray-400"
-                />
-              </div>
-
-              <div className="bg-[#f5faf7] rounded-2xl p-6 text-center">
-                <div className="w-14 h-14 rounded-full bg-white flex items-center justify-center mx-auto">
-                  <ListOrdered
-                    size={23}
-                    className="text-gray-500"
-                  />
-                </div>
-
-                <h4 className="font-semibold text-gray-900 mt-4">
-                  You're not currently in a queue
-                </h4>
-
-                <p className="text-sm text-gray-500 mt-1 max-w-sm mx-auto">
-                  Once you've checked in for an appointment,
-                  your queue position will appear here.
-                </p>
-
-                <button
-                  onClick={() => navigate("/my-queue")}
-                  className="mt-5 px-5 py-2.5 bg-[#bfe8d0] rounded-xl text-sm font-medium text-gray-900 hover:bg-[#aee0c2] transition"
-                >
-                  View My Queue
-                </button>
-              </div>
-            </section>
           </div>
 
-          <section className="bg-white rounded-2xl border border-gray-100 p-6 mt-6">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900">
-                  Recent Appointments
-                </h3>
+          {/* Welcome area */}
+          <section className="relative overflow-hidden rounded-[28px] bg-[#193f32] text-white p-7 sm:p-10 lg:p-12 mb-10">
+            <div className="absolute -right-16 -top-20 w-72 h-72 rounded-full border border-white/10" />
+            <div className="absolute -right-5 -top-10 w-52 h-52 rounded-full border border-white/10" />
+            <div className="absolute right-20 bottom-[-100px] w-64 h-64 rounded-full bg-[#ffffff08]" />
 
-                <p className="text-sm text-gray-500 mt-1">
-                  Your latest appointments
-                </p>
+            <div className="relative z-10 max-w-2xl">
+              <div className="inline-flex items-center gap-2 bg-white/10 rounded-full px-3 py-1.5 text-xs text-[#d7e8da] mb-6">
+                <Sparkles size={14} />
+                YOUR CARE, YOUR WAY
               </div>
 
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold leading-tight tracking-tight">
+                Welcome back,
+                <br />
+                {patientName}.
+              </h1>
+
+              <p className="text-[#d0dfd4] mt-4 max-w-md text-sm sm:text-base leading-7">
+                Take a moment for your health. Everything you need
+                to manage your care is right here.
+              </p>
+
               <button
-                onClick={() => navigate("/appointments")}
-                className="flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-gray-900"
+                onClick={() => navigate("/appointments/book")}
+                className="mt-7 inline-flex items-center gap-3 bg-[#e4eddf] hover:bg-white text-[#214a34] px-5 py-3.5 rounded-xl font-semibold text-sm transition"
               >
-                View all
-                <ArrowRight size={16} />
+                <CalendarPlus size={18} />
+                Book an appointment
+                <ArrowRight size={17} />
               </button>
             </div>
 
-            {loading ? (
-              <div className="py-8 text-center text-gray-500">
-                Loading appointments...
+            <div className="hidden lg:flex absolute right-12 bottom-10 items-center justify-center w-36 h-36 rounded-full border border-white/15 bg-white/5">
+              <div className="w-24 h-24 rounded-full bg-[#dce9dc] flex items-center justify-center">
+                <HeartPulse size={48} className="text-[#28583d]" />
               </div>
-            ) : recentAppointments.length === 0 ? (
-              <div className="py-10 text-center">
-                <div className="w-14 h-14 rounded-full bg-[#eef7f1] flex items-center justify-center mx-auto">
-                  <CalendarDays
-                    size={22}
-                    className="text-gray-500"
-                  />
-                </div>
-
-                <h4 className="font-semibold text-gray-900 mt-4">
-                  No appointments yet
-                </h4>
-
-                <p className="text-sm text-gray-500 mt-1">
-                  Your appointment history will appear here.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {recentAppointments.map((appointment) => (
-                  <div
-                    key={appointment.id}
-                    className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-xl bg-[#f8fbf9] hover:bg-[#f2f8f4] transition"
-                  >
-                    <div className="flex items-center gap-4 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center flex-shrink-0">
-                        <Stethoscope
-                          size={18}
-                          className="text-gray-600"
-                        />
-                      </div>
-
-                      <div className="min-w-0">
-                        <h4 className="font-medium text-gray-900 truncate">
-                          {appointment.service_name ||
-                            "Medical Consultation"}
-                        </h4>
-
-                        <p className="text-sm text-gray-500 truncate">
-                          {appointment.doctor_name ||
-                            "Doctor"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-5">
-                      <div className="text-sm text-gray-500">
-                        <p>
-                          {formatDate(
-                            appointment.appointment_date
-                          )}
-                        </p>
-
-                        <p className="mt-1">
-                          {formatTime(
-                            appointment.start_time
-                          )}
-                        </p>
-                      </div>
-
-                      <span
-                        className={`px-3 py-1.5 rounded-full text-xs font-medium ${getStatusClass(
-                          appointment.status
-                        )}`}
-                      >
-                        {appointment.status}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            </div>
           </section>
 
-          {pastAppointments.length > 0 && (
-            <section className="bg-white rounded-2xl border border-gray-100 p-6 mt-6">
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">
-                    Past Appointments
-                  </h3>
+          {/* Overview strip */}
+          <section className="grid grid-cols-2 sm:grid-cols-3 gap-5 sm:gap-8 mb-11 px-1">
+            <div>
+              <p className="text-xs text-gray-500 font-medium mb-2">
+                UPCOMING VISITS
+              </p>
+              <p className="text-3xl font-semibold text-[#234a35]">
+                {loading ? "—" : upcomingAppointments.length}
+              </p>
+            </div>
 
-                  <p className="text-sm text-gray-500 mt-1">
-                    Appointments that passed without being
-                    checked in or completed
-                  </p>
-                </div>
-
-                <Clock3
-                  size={21}
-                  className="text-gray-400"
-                />
-              </div>
-
-              <div className="space-y-3">
-                {pastAppointments.map((appointment) => (
-                  <div
-                    key={appointment.id}
-                    className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-4 rounded-xl bg-[#fff8f8] border border-red-50"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center">
-                        <CalendarDays
-                          size={18}
-                          className="text-gray-600"
-                        />
-                      </div>
-
-                      <div>
-                        <h4 className="font-medium text-gray-900">
-                          {appointment.service_name ||
-                            "Medical Consultation"}
-                        </h4>
-
-                        <p className="text-sm text-gray-500">
-                          {appointment.doctor_name || "Doctor"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-5">
-                      <div className="text-sm text-gray-500">
-                        <p>
-                          {formatDate(
-                            appointment.appointment_date
-                          )}
-                        </p>
-
-                        <p className="mt-1">
-                          {formatTime(
-                            appointment.start_time
-                          )}
-                        </p>
-                      </div>
-
-                      <span className="px-3 py-1.5 rounded-full text-xs font-medium bg-red-50 text-red-600">
-                        Missed
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          <section className="mt-6 bg-[#dff3e6] rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-start gap-4">
-              <div className="w-11 h-11 rounded-xl bg-white flex items-center justify-center flex-shrink-0">
-                <CheckCircle2
-                  size={21}
-                  className="text-gray-700"
-                />
-              </div>
-
-              <div>
-                <h3 className="font-semibold text-gray-900">
-                  Stay on top of your care
-                </h3>
-
-                <p className="text-sm text-gray-600 mt-1">
-                  Keep track of your appointments and queue
-                  status through your CareFlow dashboard.
-                </p>
-              </div>
+            <div className="sm:border-l sm:border-[#e0e7dd] sm:pl-8">
+              <p className="text-xs text-gray-500 font-medium mb-2">
+                TOTAL BOOKINGS
+              </p>
+              <p className="text-3xl font-semibold text-[#234a35]">
+                {loading ? "—" : appointments.length}
+              </p>
             </div>
 
             <button
-              onClick={() => navigate("/my-care")}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-white rounded-xl text-sm font-medium text-gray-800 hover:bg-gray-50 transition"
+              onClick={() => navigate("/appointments")}
+              className="col-span-2 sm:col-span-1 sm:border-l sm:border-[#e0e7dd] sm:pl-8 flex items-center gap-2 text-sm font-semibold text-[#315c45] hover:text-[#193f32] transition"
             >
-              My Care
-              <ArrowRight size={16} />
+              Explore appointment history
+              <ArrowRight size={17} />
             </button>
           </section>
+
+          {/* Main content */}
+          <div className="grid grid-cols-1 xl:grid-cols-[1.65fr_0.85fr] gap-9 xl:gap-12">
+
+            {/* Left column */}
+            <div className="min-w-0">
+
+              {/* Next appointment */}
+              <section className="mb-12">
+                <div className="flex items-center justify-between mb-5">
+                  <div>
+                    <p className="text-xs font-semibold tracking-[0.18em] text-[#78907c] mb-2">
+                      THE NEXT STEP
+                    </p>
+                    <h2 className="text-2xl font-semibold text-[#263c2e]">
+                      Your next visit
+                    </h2>
+                  </div>
+
+                  <CalendarDays size={24} className="text-[#6c8871]" />
+                </div>
+
+                {loading ? (
+                  <div className="bg-white rounded-2xl p-8 text-gray-500">
+                    Loading your appointments...
+                  </div>
+                ) : upcomingAppointment ? (
+                  <div className="relative overflow-hidden bg-white border border-[#e6ebe3] rounded-2xl">
+                    <div className="h-2 bg-[#315c45]" />
+
+                    <div className="p-6 sm:p-8">
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5">
+                        <div>
+                          <span className="text-xs font-semibold tracking-wider text-[#78907c]">
+                            APPOINTMENT DETAILS
+                          </span>
+
+                          <h3 className="text-xl sm:text-2xl font-semibold text-[#263c2e] mt-3">
+                            {upcomingAppointment.service_name ||
+                              "Medical Consultation"}
+                          </h3>
+
+                          <p className="text-sm text-gray-500 mt-2">
+                            With {upcomingAppointment.doctor_name || "Doctor"}
+                          </p>
+                        </div>
+
+                        <span
+                          className={`inline-flex w-fit px-3 py-1.5 rounded-full text-xs font-semibold ${getStatusClass(
+                            upcomingAppointment.status
+                          )}`}
+                        >
+                          {formatStatus(upcomingAppointment.status)}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mt-8 py-6 border-y border-[#edf0eb]">
+                        <div className="flex items-center gap-3">
+                          <div className="w-11 h-11 bg-[#edf4eb] rounded-xl flex items-center justify-center">
+                            <CalendarDays size={20} className="text-[#315c45]" />
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-500 mb-1">DATE</p>
+                            <p className="text-sm font-semibold text-[#263c2e]">
+                              {formatDate(upcomingAppointment.appointment_date)}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <div className="w-11 h-11 bg-[#edf4eb] rounded-xl flex items-center justify-center">
+                            <Clock3 size={20} className="text-[#315c45]" />
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-500 mb-1">TIME</p>
+                            <p className="text-sm font-semibold text-[#263c2e]">
+                              {formatTime(upcomingAppointment.start_time)}
+                              {" – "}
+                              {formatTime(upcomingAppointment.end_time)}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() =>
+                          navigate(`/appointments/${upcomingAppointment.id}`)
+                        }
+                        className="mt-6 flex items-center gap-2 text-sm font-semibold text-[#315c45] hover:text-[#193f32] transition"
+                      >
+                        View appointment details
+                        <ArrowRight size={17} />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-white border border-dashed border-[#cbd8c9] rounded-2xl p-7 sm:p-9">
+                    <div className="w-12 h-12 bg-[#edf4eb] rounded-xl flex items-center justify-center mb-4">
+                      <CalendarDays size={23} className="text-[#315c45]" />
+                    </div>
+
+                    <h3 className="text-lg font-semibold text-[#263c2e]">
+                      No upcoming visits
+                    </h3>
+
+                    <p className="text-sm text-gray-500 mt-2 max-w-md leading-6">
+                      You don't have an upcoming appointment.
+                      When you're ready, you can schedule your next visit here.
+                    </p>
+
+                    <button
+                      onClick={() => navigate("/appointments/book")}
+                      className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#315c45]"
+                    >
+                      Schedule a visit
+                      <ArrowRight size={16} />
+                    </button>
+                  </div>
+                )}
+              </section>
+
+              {/* Recent activity */}
+              <section>
+                <div className="flex items-end justify-between gap-3 mb-5">
+                  <div>
+                    <p className="text-xs font-semibold tracking-[0.18em] text-[#78907c] mb-2">
+                      YOUR JOURNEY
+                    </p>
+                    <h2 className="text-2xl font-semibold text-[#263c2e]">
+                      Recent activity
+                    </h2>
+                  </div>
+
+                  <button
+                    onClick={() => navigate("/appointments")}
+                    className="text-sm font-semibold text-[#315c45] hover:text-[#193f32] flex items-center gap-1"
+                  >
+                    View all
+                    <ChevronRight size={17} />
+                  </button>
+                </div>
+
+                {loading ? (
+                  <p className="py-6 text-sm text-gray-500">
+                    Loading activity...
+                  </p>
+                ) : recentAppointments.length === 0 ? (
+                  <div className="py-8 border-t border-[#e5ebe3]">
+                    <p className="font-semibold text-[#263c2e]">
+                      Your journey starts here.
+                    </p>
+                    <p className="text-sm text-gray-500 mt-2">
+                      Your appointments will appear here once you make a booking.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="border-t border-[#e5ebe3]">
+                    {recentAppointments.map((appointment, index) => (
+                      <button
+                        key={appointment.id}
+                        onClick={() =>
+                          navigate(`/appointments/${appointment.id}`)
+                        }
+                        className="w-full flex items-center gap-4 py-5 border-b border-[#e5ebe3] text-left hover:bg-[#f0f4ed] transition px-2 rounded-lg"
+                      >
+                        <div className="w-11 h-11 rounded-xl bg-[#eaf1e8] flex items-center justify-center flex-shrink-0">
+                          <Stethoscope size={19} className="text-[#315c45]" />
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-sm text-[#263c2e] truncate">
+                            {appointment.service_name || "Medical Consultation"}
+                          </p>
+                          <p className="text-xs text-gray-500 mt-1">
+                            {appointment.doctor_name || "Doctor"} ·{" "}
+                            {formatDate(appointment.appointment_date)}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-col items-end gap-2 flex-shrink-0">
+                          <span
+                            className={`px-2.5 py-1 rounded-full text-[10px] font-semibold ${getStatusClass(
+                              appointment.status
+                            )}`}
+                          >
+                            {formatStatus(appointment.status)}
+                          </span>
+                          <ChevronRight size={16} className="text-gray-400" />
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+
+            {/* Right column */}
+            <aside className="space-y-7">
+
+              {/* Quick actions */}
+              <section>
+                <p className="text-xs font-semibold tracking-[0.18em] text-[#78907c] mb-4">
+                  QUICK ACCESS
+                </p>
+
+                <div className="space-y-3">
+                  <button
+                    onClick={() => navigate("/appointments/book")}
+                    className="group w-full flex items-center gap-4 p-4 bg-[#e9f0e6] hover:bg-[#dce9d9] rounded-2xl text-left transition"
+                  >
+                    <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center">
+                      <CalendarPlus size={22} className="text-[#315c45]" />
+                    </div>
+
+                    <div className="flex-1">
+                      <p className="font-semibold text-[#263c2e] text-sm">
+                        Book a visit
+                      </p>
+                      <p className="text-xs text-[#708274] mt-1">
+                        Find a service and doctor
+                      </p>
+                    </div>
+
+                    <ArrowRight size={18} className="text-[#52715a] group-hover:translate-x-1 transition" />
+                  </button>
+
+                  <button
+                    onClick={() => navigate("/my-queue")}
+                    className="group w-full flex items-center gap-4 p-4 bg-white border border-[#e6ebe3] hover:border-[#b8cbb8] rounded-2xl text-left transition"
+                  >
+                    <div className="w-12 h-12 rounded-xl bg-[#edf4eb] flex items-center justify-center">
+                      <ListOrdered size={22} className="text-[#315c45]" />
+                    </div>
+
+                    <div className="flex-1">
+                      <p className="font-semibold text-[#263c2e] text-sm">
+                        My queue
+                      </p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Follow your queue position
+                      </p>
+                    </div>
+
+                    <ArrowRight size={18} className="text-[#52715a] group-hover:translate-x-1 transition" />
+                  </button>
+
+                  <button
+                    onClick={() => navigate("/appointments")}
+                    className="group w-full flex items-center gap-4 p-4 bg-white border border-[#e6ebe3] hover:border-[#b8cbb8] rounded-2xl text-left transition"
+                  >
+                    <div className="w-12 h-12 rounded-xl bg-[#edf4eb] flex items-center justify-center">
+                      <Activity size={22} className="text-[#315c45]" />
+                    </div>
+
+                    <div className="flex-1">
+                      <p className="font-semibold text-[#263c2e] text-sm">
+                        My appointments
+                      </p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Manage your bookings
+                      </p>
+                    </div>
+
+                    <ArrowRight size={18} className="text-[#52715a] group-hover:translate-x-1 transition" />
+                  </button>
+                </div>
+              </section>
+
+              {/* Care reminder */}
+              <section className="relative overflow-hidden rounded-2xl bg-[#dfeadd] p-6">
+                <div className="absolute -right-7 -bottom-10 w-32 h-32 rounded-full border border-[#b7cdb8]" />
+
+                <div className="relative">
+                  <div className="w-10 h-10 rounded-xl bg-white/80 flex items-center justify-center mb-5">
+                    <HeartPulse size={21} className="text-[#315c45]" />
+                  </div>
+
+                  <h3 className="text-lg font-semibold text-[#264b35]">
+                    Your health matters.
+                  </h3>
+
+                  <p className="text-sm text-[#637967] mt-2 leading-6">
+                    Stay connected with your care team and keep your
+                    appointments up to date.
+                  </p>
+
+                  <button
+                    onClick={() => navigate("/appointments")}
+                    className="mt-5 text-sm font-semibold text-[#315c45] inline-flex items-center gap-2"
+                  >
+                    Manage appointments
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
+              </section>
+
+              {/* Past appointments */}
+              {!loading && pastAppointments.length > 0 && (
+                <section className="pt-2">
+                  <h3 className="font-semibold text-[#263c2e] mb-1">
+                    Previous visits
+                  </h3>
+                  <p className="text-xs text-gray-500 mb-3">
+                    Appointments from earlier dates
+                  </p>
+
+                  <div className="space-y-3">
+                    {pastAppointments.slice(0, 3).map((appointment) => (
+                      <div
+                        key={appointment.id}
+                        className="flex items-center justify-between gap-3 py-2 border-b border-[#e5ebe3]"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-[#263c2e] truncate">
+                            {appointment.service_name || "Medical Consultation"}
+                          </p>
+                          <p className="text-xs text-gray-500 mt-1">
+                            {formatDate(appointment.appointment_date)}
+                          </p>
+                        </div>
+
+                        <span className="text-xs text-[#a65d43] flex-shrink-0">
+                          Missed
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </aside>
+          </div>
+
+          {/* Footer */}
+          <footer className="mt-14 pt-6 border-t border-[#e4eae1] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <HeartPulse size={19} className="text-[#64816a]" />
+              <span className="text-sm font-semibold text-[#315c45]">
+                CareFlow
+              </span>
+            </div>
+
+            <p className="text-xs text-gray-400">
+              Making your healthcare journey simpler.
+            </p>
+          </footer>
+
         </div>
       </main>
     </div>
