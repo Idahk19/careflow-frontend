@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from "react";
 import {
   Clock3,
@@ -7,6 +8,9 @@ import {
   CheckCircle2,
   ArrowRight,
   UsersRound,
+  CalendarDays,
+  Activity,
+  Sparkles,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import PatientSidebar from "../components/PatientSidebar";
@@ -22,12 +26,9 @@ const MyQueue = () => {
 
   const fetchQueue = useCallback(async (showLoader = false) => {
     try {
-      if (showLoader) {
-        setRefreshing(true);
-      }
+      if (showLoader) setRefreshing(true);
 
       const response = await api.get("/queue/my-queue/");
-
       setQueue(response.data);
       setError("");
     } catch (err) {
@@ -36,7 +37,7 @@ const MyQueue = () => {
         setError("");
       } else {
         console.error("Failed to load queue:", err);
-        setError("Failed to load your queue.");
+        setError("We couldn't load your queue. Please try again.");
       }
     } finally {
       setLoading(false);
@@ -47,25 +48,18 @@ const MyQueue = () => {
   useEffect(() => {
     fetchQueue();
 
-    const interval = setInterval(() => {
-      fetchQueue();
-    }, 10000);
-
+    const interval = setInterval(() => fetchQueue(), 10000);
     return () => clearInterval(interval);
   }, [fetchQueue]);
 
-  const handleRefresh = () => {
-    fetchQueue(true);
-  };
-
-  const getStatusLabel = () => {
-    if (!queue) return "";
+  const getStatus = () => {
+    if (!queue) return "Waiting";
 
     switch (queue.status) {
       case "WAITING":
-        return "Waiting";
+        return "Waiting in line";
       case "CALLED":
-        return "It's your turn";
+        return "Your turn";
       case "IN_PROGRESS":
         return "Consultation in progress";
       default:
@@ -73,34 +67,21 @@ const MyQueue = () => {
     }
   };
 
-  const getStatusClass = () => {
-    if (!queue) return "";
-
-    switch (queue.status) {
-      case "CALLED":
-        return "bg-[#bfe8d0] text-[#27764d]";
-      case "IN_PROGRESS":
-        return "bg-blue-50 text-blue-700";
-      default:
-        return "bg-[#f1f7f3] text-[#27764d]";
-    }
+  const getStatusStep = () => {
+    if (queue?.status === "CALLED") return 2;
+    if (queue?.status === "IN_PROGRESS") return 3;
+    return 1;
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f8faf9]">
+      <div className="min-h-screen bg-[#f5f7f2]">
         <PatientSidebar />
-
-        <main className="lg:ml-64">
-          <div className="max-w-7xl mx-auto p-5 sm:p-8 lg:p-10">
-            <div className="animate-pulse space-y-6">
-              <div className="h-8 bg-gray-200 rounded-lg w-48"></div>
-              <div className="h-5 bg-gray-200 rounded-lg w-80"></div>
-
-              <div className="bg-white rounded-2xl border border-black/5 p-8">
-                <div className="h-40 bg-gray-100 rounded-2xl"></div>
-              </div>
-            </div>
+        <main className="lg:ml-64 p-6 lg:p-12">
+          <div className="max-w-6xl mx-auto animate-pulse">
+            <div className="h-8 w-48 bg-gray-200 rounded mb-4" />
+            <div className="h-4 w-72 bg-gray-200 rounded mb-12" />
+            <div className="h-80 bg-gray-200 rounded-[2rem]" />
           </div>
         </main>
       </div>
@@ -108,261 +89,295 @@ const MyQueue = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8faf9]">
+    <div className="min-h-screen bg-[#f5f7f2] text-[#193b2b]">
       <PatientSidebar />
 
       <main className="lg:ml-64">
-        <div className="max-w-7xl mx-auto p-5 sm:p-8 lg:p-10">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+        <div className="max-w-7xl mx-auto px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
+
+          {/* Page heading */}
+          <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5 mb-10">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-semibold text-gray-900">
-                My Queue
+              <div className="flex items-center gap-2 text-[#58816a] text-xs font-bold tracking-[0.2em] uppercase mb-3">
+                <Activity size={15} />
+                Patient experience
+              </div>
+
+              <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight text-[#193b2b]">
+                Your care journey<span className="text-[#83a98c]">.</span>
               </h1>
 
-              <p className="text-gray-500 mt-2">
-                Track your position and estimated waiting time.
+              <p className="text-[#718078] mt-3 text-base">
+                Stay informed. We'll keep you updated while you wait.
               </p>
             </div>
 
             <button
-              onClick={handleRefresh}
+              onClick={() => fetchQueue(true)}
               disabled={refreshing}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-black/5 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 transition disabled:opacity-60"
+              className="flex items-center justify-center gap-2 px-5 py-3 rounded-full border border-[#dce5dc] text-[#315c43] font-medium hover:bg-white transition disabled:opacity-50"
             >
               <RefreshCw
-                size={17}
+                size={16}
                 className={refreshing ? "animate-spin" : ""}
               />
-              Refresh
+              {refreshing ? "Updating..." : "Refresh status"}
             </button>
-          </div>
+          </header>
 
           {error && (
-            <div className="mb-6 bg-red-50 border border-red-100 text-red-700 rounded-xl px-4 py-3">
+            <div className="mb-7 p-4 rounded-xl bg-red-50 text-red-700 border border-red-100">
               {error}
             </div>
           )}
 
           {!queue && !error && (
-            <div className="bg-white rounded-2xl border border-black/5 p-8 sm:p-12 text-center">
-              <div className="w-16 h-16 mx-auto rounded-2xl bg-[#f1f7f3] flex items-center justify-center">
-                <UsersRound
-                  size={30}
-                  className="text-[#27764d]"
+            <section className="relative overflow-hidden rounded-[2rem] bg-[#173d2b] text-white min-h-[390px] flex items-center">
+              <div className="absolute inset-0 opacity-20">
+                <img
+                  src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=1400&q=80"
+                  alt=""
+                  className="w-full h-full object-cover"
                 />
               </div>
 
-              <h2 className="text-xl font-semibold text-gray-900 mt-5">
-                You are not currently in a queue
-              </h2>
+              <div className="absolute inset-0 bg-gradient-to-r from-[#173d2b] via-[#173d2b]/95 to-[#173d2b]/40" />
 
-              <p className="text-gray-500 mt-2 max-w-md mx-auto">
-                Once you check in for today's appointment, your queue position
-                will appear here.
-              </p>
+              <div className="relative z-10 max-w-xl p-8 sm:p-14">
+                <Sparkles className="text-[#b7d5b9] mb-6" size={30} />
 
-              <button
-                onClick={() => navigate("/patient/appointments")}
-                className="mt-6 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#bfe8d0] text-[#27764d] font-semibold hover:bg-[#aee0c2] transition"
-              >
-                View My Appointments
-                <ArrowRight size={17} />
-              </button>
-            </div>
+                <p className="text-[#b7d5b9] text-xs uppercase tracking-[0.2em] font-semibold">
+                  Your next step
+                </p>
+
+                <h2 className="text-3xl sm:text-4xl font-semibold mt-4 leading-tight">
+                  Your health journey starts with being here.
+                </h2>
+
+                <p className="text-white/70 mt-5 leading-relaxed">
+                  You're not currently in a queue. Once you check in for
+                  your appointment, your queue information will appear here.
+                </p>
+
+                <button
+                  onClick={() => navigate("/patient/appointments")}
+                  className="mt-8 inline-flex items-center gap-3 px-6 py-3.5 rounded-full bg-[#c4dfc8] text-[#193b2b] font-semibold hover:bg-white transition"
+                >
+                  View appointments
+                  <ArrowRight size={18} />
+                </button>
+              </div>
+            </section>
           )}
 
           {queue && (
             <>
+              {/* Status announcement */}
               {queue.status === "CALLED" && (
-                <div className="mb-6 bg-[#bfe8d0] rounded-2xl p-6 border border-[#9ed5b6]">
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-white/70 flex items-center justify-center shrink-0">
-                      <CheckCircle2
-                        size={27}
-                        className="text-[#27764d]"
-                      />
-                    </div>
-
-                    <div>
-                      <h2 className="text-xl font-bold text-[#27764d]">
-                        It's your turn!
-                      </h2>
-
-                      <p className="text-[#27764d] mt-1">
-                        Please proceed to the doctor's room.
-                      </p>
-                    </div>
+                <section className="mb-8 rounded-2xl bg-[#d9ead9] border border-[#bdd8c0] p-6 sm:p-8 flex gap-4 items-center">
+                  <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="text-[#276342]" size={26} />
                   </div>
-                </div>
+                  <div>
+                    <p className="text-xs uppercase tracking-widest font-bold text-[#39734e]">
+                      Important update
+                    </p>
+                    <h2 className="text-xl font-semibold text-[#193b2b] mt-1">
+                      It's your turn!
+                    </h2>
+                    <p className="text-[#53725d] mt-1">
+                      Please proceed to the doctor's room.
+                    </p>
+                  </div>
+                </section>
               )}
 
               {queue.status === "IN_PROGRESS" && (
-                <div className="mb-6 bg-blue-50 border border-blue-100 rounded-2xl p-6">
-                  <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shrink-0">
-                      <Stethoscope
-                        size={25}
-                        className="text-blue-700"
-                      />
+                <section className="mb-8 rounded-2xl bg-[#e5edf0] border border-[#d1e0e4] p-6 sm:p-8 flex gap-4 items-center">
+                  <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center shrink-0">
+                    <Stethoscope className="text-[#315d70]" size={25} />
+                  </div>
+                  <div>
+                    <p className="text-xs uppercase tracking-widest font-bold text-[#53798a]">
+                      Care update
+                    </p>
+                    <h2 className="text-xl font-semibold text-[#244958] mt-1">
+                      Your consultation is underway
+                    </h2>
+                    <p className="text-[#53798a] mt-1">
+                      Your consultation with {queue.doctor_name} is in progress.
+                    </p>
+                  </div>
+                </section>
+              )}
+
+              {/* Main queue experience */}
+              <section className="grid grid-cols-1 lg:grid-cols-5 gap-0 rounded-[2rem] overflow-hidden shadow-[0_20px_70px_rgba(32,68,47,0.08)]">
+
+                {/* Queue number */}
+                <div className="lg:col-span-3 bg-[#173d2b] text-white p-8 sm:p-12 relative overflow-hidden">
+                  <div className="absolute -right-20 -top-20 w-72 h-72 rounded-full border border-white/10" />
+                  <div className="absolute -right-10 -top-10 w-52 h-52 rounded-full border border-white/10" />
+
+                  <div className="relative z-10">
+                    <div className="flex items-center gap-2 text-[#b7d5b9] text-xs uppercase tracking-[0.2em] font-semibold">
+                      <Activity size={15} />
+                      Live queue status
                     </div>
 
-                    <div>
-                      <h2 className="text-xl font-bold text-blue-800">
-                        Consultation in progress
-                      </h2>
+                    <h2 className="text-2xl font-medium mt-8 text-white/90">
+                      Your position
+                    </h2>
 
-                      <p className="text-blue-700 mt-1">
-                        Your consultation with {queue.doctor_name} is currently
-                        in progress.
-                      </p>
+                    <div className="flex items-baseline gap-4 mt-2">
+                      <span className="text-[6rem] sm:text-[8rem] leading-none font-semibold tracking-tighter">
+                        {queue.people_ahead + 1}
+                      </span>
+                      <span className="text-white/60 text-lg">
+                        in line
+                      </span>
+                    </div>
+
+                    <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 mt-5 text-sm text-[#d5ead8]">
+                      <span className="w-2 h-2 rounded-full bg-[#a6d7a9] animate-pulse" />
+                      {getStatus()}
+                    </div>
+
+                    <div className="mt-12 max-w-md">
+                      <div className="flex justify-between text-xs text-white/55 mb-4">
+                        <span>Queue progress</span>
+                        <span>{getStatusStep()} of 3</span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {[1, 2, 3].map((step) => (
+                          <div
+                            key={step}
+                            className={`h-1.5 flex-1 rounded-full transition ${
+                              getStatusStep() >= step
+                                ? "bg-[#b8d9bb]"
+                                : "bg-white/20"
+                            }`}
+                          />
+                        ))}
+                      </div>
+
+                      <div className="flex justify-between text-[11px] text-white/50 mt-3">
+                        <span>Waiting</span>
+                        <span>Called</span>
+                        <span>Consultation</span>
+                      </div>
                     </div>
                   </div>
                 </div>
-              )}
 
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 bg-white rounded-2xl border border-black/5 p-6 sm:p-8">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                {/* Waiting information */}
+                <div className="lg:col-span-2 bg-[#fffefa] p-8 sm:p-10 flex flex-col justify-center">
+                  <p className="text-xs uppercase tracking-[0.2em] text-[#809285] font-bold">
+                    Estimated waiting time
+                  </p>
+
+                  <div className="flex items-center gap-4 mt-4">
+                    <Clock3 size={35} className="text-[#72957b]" />
                     <div>
-                      <p className="text-sm font-medium text-gray-500">
-                        Your queue position
+                      <p className="text-5xl font-semibold tracking-tight text-[#193b2b]">
+                        {queue.estimated_wait_minutes === 0
+                          ? "Now"
+                          : queue.estimated_wait_minutes}
                       </p>
-
-                      <div className="flex items-end gap-3 mt-2">
-                        <span className="text-6xl font-bold text-[#27764d]">
-                          {queue.people_ahead + 1}
-                        </span>
-
-                        <span className="text-gray-500 mb-2">
-                          in line
-                        </span>
-                      </div>
-                    </div>
-
-                    <div
-                      className={`self-start px-4 py-2 rounded-full text-sm font-semibold ${getStatusClass()}`}
-                    >
-                      {getStatusLabel()}
+                      {queue.estimated_wait_minutes !== 0 && (
+                        <p className="text-[#829087] mt-1">minutes</p>
+                      )}
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8">
-                    <div className="bg-[#f8faf9] rounded-xl p-5">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center">
-                          <UsersRound
-                            size={20}
-                            className="text-[#27764d]"
-                          />
-                        </div>
+                  <div className="h-px bg-[#e8ece5] my-8" />
 
-                        <div>
-                          <p className="text-xs text-gray-500">
-                            People ahead
-                          </p>
-
-                          <p className="text-xl font-semibold text-gray-900">
-                            {queue.people_ahead}
-                          </p>
-                        </div>
-                      </div>
+                  <div className="flex items-center gap-4">
+                    <div className="w-11 h-11 rounded-full bg-[#edf3ec] flex items-center justify-center">
+                      <UsersRound size={20} className="text-[#547b5d]" />
                     </div>
-
-                    <div className="bg-[#f8faf9] rounded-xl p-5">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center">
-                          <Clock3
-                            size={20}
-                            className="text-[#27764d]"
-                          />
-                        </div>
-
-                        <div>
-                          <p className="text-xs text-gray-500">
-                            Estimated wait
-                          </p>
-
-                          <p className="text-xl font-semibold text-gray-900">
-                            {queue.estimated_wait_minutes === 0
-                              ? "Now"
-                              : `${queue.estimated_wait_minutes} min`}
-                          </p>
-                        </div>
-                      </div>
+                    <div>
+                      <p className="text-xs text-[#8a978e]">People ahead of you</p>
+                      <p className="text-xl font-semibold text-[#193b2b] mt-1">
+                        {queue.people_ahead}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="mt-6 p-5 rounded-xl bg-[#f1f7f3]">
-                    <p className="text-[#27764d] font-medium">
+                  <div className="mt-8 bg-[#f0f5ed] rounded-xl p-5">
+                    <p className="text-sm leading-relaxed text-[#48664e]">
                       {queue.message}
                     </p>
                   </div>
                 </div>
+              </section>
 
-                <div className="bg-white rounded-2xl border border-black/5 p-6 sm:p-8">
-                  <h2 className="text-lg font-semibold text-gray-900">
-                    Appointment details
-                  </h2>
+              {/* Appointment information */}
+              <section className="mt-12">
+                <div className="flex items-center justify-between mb-6">
+                  <div>
+                    <p className="text-xs uppercase tracking-[0.2em] font-bold text-[#809285]">
+                      Your visit
+                    </p>
+                    <h2 className="text-2xl font-semibold text-[#193b2b] mt-2">
+                      Appointment details
+                    </h2>
+                  </div>
+                  <CalendarDays className="text-[#78947d]" size={26} />
+                </div>
 
-                  <div className="space-y-5 mt-6">
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-[#f1f7f3] flex items-center justify-center shrink-0">
-                        <UserRound
-                          size={19}
-                          className="text-[#27764d]"
-                        />
-                      </div>
-
-                      <div>
-                        <p className="text-xs text-gray-500">
-                          Doctor
-                        </p>
-
-                        <p className="text-sm font-semibold text-gray-900 mt-1">
-                          {queue.doctor_name}
-                        </p>
-                      </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 border-y border-[#dfe7dd] py-8">
+                  <div className="flex items-start gap-4">
+                    <UserRound className="text-[#73937a] mt-1" size={22} />
+                    <div>
+                      <p className="text-xs uppercase tracking-wider text-[#8a978e]">
+                        Your doctor
+                      </p>
+                      <p className="font-semibold text-[#244632] mt-2">
+                        {queue.doctor_name}
+                      </p>
                     </div>
+                  </div>
 
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-[#f1f7f3] flex items-center justify-center shrink-0">
-                        <Stethoscope
-                          size={19}
-                          className="text-[#27764d]"
-                        />
-                      </div>
-
-                      <div>
-                        <p className="text-xs text-gray-500">
-                          Service
-                        </p>
-
-                        <p className="text-sm font-semibold text-gray-900 mt-1">
-                          {queue.service_name}
-                        </p>
-                      </div>
+                  <div className="flex items-start gap-4">
+                    <Stethoscope className="text-[#73937a] mt-1" size={22} />
+                    <div>
+                      <p className="text-xs uppercase tracking-wider text-[#8a978e]">
+                        Service
+                      </p>
+                      <p className="font-semibold text-[#244632] mt-2">
+                        {queue.service_name}
+                      </p>
                     </div>
+                  </div>
 
-                    <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-[#f1f7f3] flex items-center justify-center shrink-0">
-                        <Clock3
-                          size={19}
-                          className="text-[#27764d]"
-                        />
-                      </div>
-
-                      <div>
-                        <p className="text-xs text-gray-500">
-                          Queue number
-                        </p>
-
-                        <p className="text-sm font-semibold text-gray-900 mt-1">
-                          #{queue.queue_number}
-                        </p>
-                      </div>
+                  <div className="flex items-start gap-4">
+                    <Activity className="text-[#73937a] mt-1" size={22} />
+                    <div>
+                      <p className="text-xs uppercase tracking-wider text-[#8a978e]">
+                        Queue number
+                      </p>
+                      <p className="font-semibold text-[#244632] mt-2">
+                        #{queue.queue_number}
+                      </p>
                     </div>
                   </div>
                 </div>
+              </section>
+
+              {/* Closing note */}
+              <div className="mt-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <p className="text-sm text-[#87948a]">
+                  Your queue information refreshes automatically every 10 seconds.
+                </p>
+
+                <button
+                  onClick={() => navigate("/patient/appointments")}
+                  className="inline-flex items-center gap-2 text-[#376747] font-semibold hover:gap-3 transition-all"
+                >
+                  My appointments <ArrowRight size={17} />
+                </button>
               </div>
             </>
           )}
