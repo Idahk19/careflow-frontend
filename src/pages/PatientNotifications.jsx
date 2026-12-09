@@ -1,9 +1,13 @@
+
 import { useEffect, useMemo, useState } from "react";
 import {
   Bell,
+  BellRing,
   CheckCheck,
+  CheckCircle2,
   Clock3,
   Filter,
+  RefreshCw,
   X,
 } from "lucide-react";
 import PatientSidebar from "../components/PatientSidebar";
@@ -35,9 +39,7 @@ function PatientNotifications() {
       if (error.response?.status === 401) {
         setError("Your session has expired. Please log in again.");
       } else if (error.response?.status === 403) {
-        setError(
-          "You do not have permission to view your notifications."
-        );
+        setError("You do not have permission to view your notifications.");
       } else {
         setError("Failed to load your notifications.");
       }
@@ -52,32 +54,28 @@ function PatientNotifications() {
 
   const markAsRead = async (notificationId) => {
     try {
-      await api.patch(
-        `/notifications/${notificationId}/read/`
-      );
+      await api.patch(`/notifications/${notificationId}/read/`);
 
-      setNotifications((currentNotifications) =>
-        currentNotifications.map((notification) =>
+      setNotifications((current) =>
+        current.map((notification) =>
           notification.id === notificationId
-            ? {
-                ...notification,
-                is_read: true,
-              }
+            ? { ...notification, is_read: true }
             : notification
         )
       );
     } catch (error) {
-      console.error(
-        "Failed to mark notification as read:",
-        error
-      );
+      console.error("Failed to mark notification as read:", error);
     }
   };
 
   const formatDateTime = (dateTime) => {
-    if (!dateTime) return "—";
+    if (!dateTime) return "Date unavailable";
 
-    return new Date(dateTime).toLocaleString([], {
+    const date = new Date(dateTime);
+
+    if (Number.isNaN(date.getTime())) return "Date unavailable";
+
+    return date.toLocaleString([], {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -90,47 +88,48 @@ function PatientNotifications() {
     switch (type) {
       case "CHECKED_IN":
         return "Checked In";
-
       case "ALMOST_TURN":
         return "Almost Your Turn";
-
       case "YOUR_TURN":
         return "Your Turn";
-
       default:
         return "Notification";
     }
   };
 
-  const getNotificationClass = (type) => {
+  const getNotificationStyle = (type) => {
     switch (type) {
       case "CHECKED_IN":
-        return "bg-[#e8f5ee] text-[#27764d]";
+        return {
+          icon: CheckCircle2,
+          background: "bg-[#e9f2eb]",
+          color: "text-[#326747]",
+          label: "Check-in",
+        };
 
       case "ALMOST_TURN":
-        return "bg-[#f0f7f3] text-[#3d7357]";
+        return {
+          icon: Clock3,
+          background: "bg-[#f5f0df]",
+          color: "text-[#88702e]",
+          label: "Queue update",
+        };
 
       case "YOUR_TURN":
-        return "bg-[#bfe8d0] text-[#1f6040]";
+        return {
+          icon: BellRing,
+          background: "bg-[#e1eee5]",
+          color: "text-[#1e5941]",
+          label: "Your turn",
+        };
 
       default:
-        return "bg-[#f1f5f3] text-[#4b5f54]";
-    }
-  };
-
-  const getIconClass = (type) => {
-    switch (type) {
-      case "YOUR_TURN":
-        return "bg-[#bfe8d0] text-[#1f6040]";
-
-      case "ALMOST_TURN":
-        return "bg-[#e8f5ee] text-[#27764d]";
-
-      case "CHECKED_IN":
-        return "bg-[#e8f5ee] text-[#27764d]";
-
-      default:
-        return "bg-[#f1f5f3] text-[#4b5f54]";
+        return {
+          icon: Bell,
+          background: "bg-[#edf0ed]",
+          color: "text-[#607067]",
+          label: "Update",
+        };
     }
   };
 
@@ -138,10 +137,7 @@ function PatientNotifications() {
     return [
       ...new Set(
         notifications
-          .map(
-            (notification) =>
-              notification.notification_type
-          )
+          .map((notification) => notification.notification_type)
           .filter(Boolean)
       ),
     ];
@@ -155,10 +151,8 @@ function PatientNotifications() {
 
       const matchesRead =
         !readFilter ||
-        (readFilter === "unread" &&
-          !notification.is_read) ||
-        (readFilter === "read" &&
-          notification.is_read);
+        (readFilter === "unread" && !notification.is_read) ||
+        (readFilter === "read" && notification.is_read);
 
       return matchesType && matchesRead;
     });
@@ -169,9 +163,7 @@ function PatientNotifications() {
     setReadFilter("");
   };
 
-  const hasFilters = typeFilter || readFilter;
-
-  const totalNotifications = notifications.length;
+  const hasFilters = Boolean(typeFilter || readFilter);
 
   const unreadCount = notifications.filter(
     (notification) => !notification.is_read
@@ -181,140 +173,156 @@ function PatientNotifications() {
     (notification) => notification.is_read
   ).length;
 
-  const checkedInCount = notifications.filter(
-    (notification) =>
-      notification.notification_type === "CHECKED_IN"
-  ).length;
-
   return (
-    <div className="min-h-screen bg-[#f8faf9]">
+    <div className="min-h-screen bg-[#f8faf7] text-[#20372c]">
       <PatientSidebar />
 
       <main className="lg:ml-64 min-h-screen">
-        <div className="max-w-7xl mx-auto p-5 sm:p-8 lg:p-10">
+        <div className="max-w-6xl mx-auto px-5 py-7 sm:px-8 lg:px-10 lg:py-10">
 
-          <div className="mb-8">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-[#bfe8d0] flex items-center justify-center">
-                <Bell
-                  size={22}
-                  strokeWidth={1.8}
-                />
+          {/* Heading */}
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5 mb-9">
+            <div>
+              <p className="text-xs uppercase tracking-[0.18em] font-semibold text-[#668575] mb-3">
+                Stay informed
+              </p>
+
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-full bg-[#e5efe7] flex items-center justify-center text-[#285d40]">
+                  <Bell size={23} strokeWidth={1.7} />
+                </div>
+
+                <div>
+                  <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#173d2c]">
+                    Notifications
+                  </h1>
+
+                  <p className="text-sm text-[#718078] mt-1">
+                    Important updates about your care and appointments.
+                  </p>
+                </div>
               </div>
+            </div>
 
+            <button
+              type="button"
+              onClick={fetchNotifications}
+              disabled={loading}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-[#d7e1d8] bg-white text-sm font-medium text-[#40594b] hover:bg-[#eef4ef] transition disabled:opacity-50"
+            >
+              <RefreshCw
+                size={16}
+                className={loading ? "animate-spin" : ""}
+              />
+              Refresh
+            </button>
+          </div>
+
+          {/* Unread overview */}
+          <section className="mb-8 bg-[#1e5941] rounded-xl px-6 py-6 sm:px-8 sm:py-7 text-white relative overflow-hidden">
+            <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5">
               <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-black">
-                  Notifications
-                </h1>
+                <p className="text-sm text-white/70">
+                  Your notification inbox
+                </p>
 
-                <p className="text-sm text-black/50 mt-1">
-                  Stay updated on your appointments and queue status
+                <div className="flex items-baseline gap-3 mt-2">
+                  <span className="text-4xl sm:text-5xl font-semibold tracking-tight">
+                    {unreadCount}
+                  </span>
+
+                  <span className="text-sm text-white/80">
+                    unread {unreadCount === 1 ? "notification" : "notifications"}
+                  </span>
+                </div>
+
+                <p className="text-sm text-white/70 mt-2">
+                  {unreadCount > 0
+                    ? "You have updates waiting for your attention."
+                    : "You're all caught up. No unread notifications."}
                 </p>
               </div>
-            </div>
-          </div>
 
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-
-            <div className="bg-white rounded-2xl border border-black/5 p-5">
-              <p className="text-sm text-black/50">
-                Total
-              </p>
-
-              <p className="text-2xl font-bold text-black mt-2">
-                {totalNotifications}
-              </p>
+              <div className="flex items-center gap-2 text-sm text-white/80">
+                <CheckCircle2 size={18} />
+                <span>{readCount} already read</span>
+              </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-black/5 p-5">
-              <p className="text-sm text-black/50">
-                Unread
-              </p>
+            <div className="absolute -right-10 -bottom-16 w-52 h-52 rounded-full border border-white/10" />
+            <div className="absolute -right-2 -bottom-10 w-32 h-32 rounded-full border border-white/10" />
+          </section>
 
-              <p className="text-2xl font-bold text-[#27764d] mt-2">
-                {unreadCount}
-              </p>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-black/5 p-5">
-              <p className="text-sm text-black/50">
-                Read
-              </p>
-
-              <p className="text-2xl font-bold text-black mt-2">
-                {readCount}
-              </p>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-black/5 p-5">
-              <p className="text-sm text-black/50">
-                Queue Updates
-              </p>
-
-              <p className="text-2xl font-bold text-black mt-2">
-                {checkedInCount}
-              </p>
-            </div>
-
-          </div>
-
-          <div className="bg-white rounded-2xl border border-black/5 p-5 mb-6">
-
-            <div className="flex items-center justify-between mb-5">
-
-              <div className="flex items-center gap-2">
-                <Filter
-                  size={18}
-                  className="text-black/50"
-                />
-
-                <h2 className="font-semibold text-black">
-                  Filter Notifications
+          {/* Filters */}
+          <section className="mb-8">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
+              <div>
+                <h2 className="font-semibold text-lg text-[#1d422f]">
+                  Your updates
                 </h2>
+
+                <p className="text-sm text-[#7b8980] mt-1">
+                  Find the information you're looking for.
+                </p>
               </div>
 
               {hasFilters && (
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="flex items-center gap-2 text-sm text-black/50 hover:text-black transition"
+                  className="inline-flex items-center gap-1.5 text-sm text-[#527461] hover:text-[#1e5941] font-medium"
                 >
-                  <X size={16} />
+                  <X size={15} />
                   Clear filters
                 </button>
               )}
-
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex flex-col lg:flex-row lg:items-center gap-4">
 
-              <div>
-                <label className="block text-xs font-medium text-black/50 mb-2">
-                  Notification Type
-                </label>
+              {/* Read status tabs */}
+              <div className="flex items-center gap-1 p-1 bg-[#eaf0ea] rounded-lg w-fit">
+                {[
+                  { label: "All", value: "", count: notifications.length },
+                  { label: "Unread", value: "unread", count: unreadCount },
+                  { label: "Read", value: "read", count: readCount },
+                ].map((item) => (
+                  <button
+                    key={item.value || "all"}
+                    type="button"
+                    onClick={() => setReadFilter(item.value)}
+                    className={`px-3 sm:px-4 py-2 rounded-md text-sm font-medium transition ${
+                      readFilter === item.value
+                        ? "bg-white text-[#1e5941] shadow-sm"
+                        : "text-[#718078] hover:text-[#294735]"
+                    }`}
+                  >
+                    {item.label}
+                    <span className="ml-1.5 text-xs opacity-70">
+                      {item.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Notification type */}
+              <div className="flex items-center gap-3 lg:ml-auto">
+                <Filter size={17} className="text-[#718078] flex-shrink-0" />
 
                 <select
                   value={typeFilter}
-                  onChange={(e) =>
-                    setTypeFilter(e.target.value)
-                  }
-                  className="w-full h-11 px-3 rounded-xl border border-black/10 bg-white text-sm outline-none focus:border-[#8bcfa9] focus:ring-2 focus:ring-[#bfe8d0]/40"
+                  onChange={(event) => setTypeFilter(event.target.value)}
+                  className="w-full sm:w-64 h-11 px-3 rounded-lg border border-[#d7e1d8] bg-white text-sm text-[#40594b] outline-none focus:border-[#4d8964] focus:ring-2 focus:ring-[#4d8964]/10"
                 >
-                  <option value="">
-                    All notifications
-                  </option>
+                  <option value="">All notification types</option>
 
                   {notificationTypes.map((type) => {
                     const notification = notifications.find(
-                      (item) =>
-                        item.notification_type === type
+                      (item) => item.notification_type === type
                     );
 
                     return (
-                      <option
-                        key={type}
-                        value={type}
-                      >
+                      <option key={type} value={type}>
                         {notification?.notification_type_display ||
                           getNotificationTitle(type)}
                       </option>
@@ -322,204 +330,167 @@ function PatientNotifications() {
                   })}
                 </select>
               </div>
-
-              <div>
-                <label className="block text-xs font-medium text-black/50 mb-2">
-                  Status
-                </label>
-
-                <select
-                  value={readFilter}
-                  onChange={(e) =>
-                    setReadFilter(e.target.value)
-                  }
-                  className="w-full h-11 px-3 rounded-xl border border-black/10 bg-white text-sm outline-none focus:border-[#8bcfa9] focus:ring-2 focus:ring-[#bfe8d0]/40"
-                >
-                  <option value="">
-                    All notifications
-                  </option>
-
-                  <option value="unread">
-                    Unread
-                  </option>
-
-                  <option value="read">
-                    Read
-                  </option>
-                </select>
-              </div>
-
             </div>
-          </div>
+          </section>
 
-          <div className="bg-white rounded-2xl border border-black/5 overflow-hidden">
-
-            <div className="px-5 sm:px-6 py-5 border-b border-black/5">
-              <h2 className="font-semibold text-black">
-                Your Notifications
-              </h2>
-
-              <p className="text-sm text-black/50 mt-1">
-                Showing {filteredNotifications.length} of{" "}
-                {notifications.length} notifications
+          {/* Notification list */}
+          <section>
+            <div className="flex items-center justify-between border-b border-[#dfe7df] pb-3 mb-1">
+              <p className="text-sm text-[#718078]">
+                Showing{" "}
+                <span className="font-semibold text-[#294735]">
+                  {filteredNotifications.length}
+                </span>{" "}
+                of {notifications.length} notifications
               </p>
             </div>
 
             {loading ? (
-              <div className="p-12 text-center">
-                <div className="w-8 h-8 border-2 border-[#bfe8d0] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+              <div className="py-16 text-center">
+                <div className="w-8 h-8 border-2 border-[#b7d2bd] border-t-[#285d40] rounded-full animate-spin mx-auto mb-4" />
 
-                <p className="text-sm text-black/50">
-                  Loading notifications...
+                <p className="text-sm text-[#718078]">
+                  Loading your notifications...
                 </p>
               </div>
             ) : error ? (
-              <div className="p-12 text-center">
-                <p className="text-sm text-red-600 mb-4">
-                  {error}
-                </p>
+              <div className="py-16 text-center">
+                <Bell
+                  size={30}
+                  className="mx-auto mb-3 text-[#a0aea3]"
+                />
+
+                <p className="text-sm text-red-600 mb-4">{error}</p>
 
                 <button
                   type="button"
                   onClick={fetchNotifications}
-                  className="px-5 py-2.5 rounded-xl bg-[#bfe8d0] text-black text-sm font-medium hover:bg-[#aee0c2] transition"
+                  className="px-5 py-2.5 rounded-lg bg-[#1e5941] text-white text-sm font-medium hover:bg-[#174832] transition"
                 >
-                  Try Again
+                  Try again
                 </button>
               </div>
             ) : filteredNotifications.length === 0 ? (
-              <div className="p-12 text-center">
-
-                <div className="w-14 h-14 rounded-2xl bg-[#e8f5ee] flex items-center justify-center mx-auto mb-4">
-                  <Bell
-                    size={25}
-                    className="text-[#27764d]"
-                    strokeWidth={1.7}
-                  />
+              <div className="py-16 text-center">
+                <div className="w-16 h-16 rounded-full bg-[#e8f0e9] flex items-center justify-center mx-auto mb-4 text-[#527461]">
+                  <Bell size={27} strokeWidth={1.6} />
                 </div>
 
-                <h3 className="font-semibold text-black">
-                  No notifications found
+                <h3 className="font-semibold text-[#294735]">
+                  {hasFilters
+                    ? "No matching notifications"
+                    : "You're all caught up"}
                 </h3>
 
-                <p className="text-sm text-black/50 mt-1">
+                <p className="text-sm text-[#7b8980] mt-2 max-w-sm mx-auto">
                   {hasFilters
-                    ? "Try changing or clearing your filters."
-                    : "You don't have any notifications yet."}
+                    ? "Try changing your filters to find other updates."
+                    : "When there are updates about your appointments or queue, they'll appear here."}
                 </p>
 
                 {hasFilters && (
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="mt-4 text-sm font-medium text-[#27764d] hover:underline"
+                    className="mt-4 text-sm font-semibold text-[#286044] hover:underline"
                   >
                     Clear filters
                   </button>
                 )}
-
               </div>
             ) : (
-              <div className="divide-y divide-black/5">
+              <div className="divide-y divide-[#e5ebe5]">
+                {filteredNotifications.map((notification) => {
+                  const style = getNotificationStyle(
+                    notification.notification_type
+                  );
 
-                {filteredNotifications.map((notification) => (
-                  <div
-                    key={notification.id}
-                    className={`px-5 sm:px-6 py-5 transition ${
-                      notification.is_read
-                        ? "bg-white hover:bg-[#f8faf9]"
-                        : "bg-[#f5faf7] hover:bg-[#eef7f1]"
-                    }`}
-                  >
+                  const NotificationIcon = style.icon;
 
-                    <div className="flex items-start gap-4">
-
-                      <div
-                        className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${getIconClass(
-                          notification.notification_type
-                        )}`}
-                      >
-                        <Bell
-                          size={20}
-                          strokeWidth={1.8}
-                        />
-                      </div>
-
-                      <div className="flex-1 min-w-0">
-
-                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-
-                          <div>
-                            <div className="flex items-center gap-2 flex-wrap">
-
-                              <h3 className="font-semibold text-black">
-                                {notification.notification_type_display ||
-                                  getNotificationTitle(
-                                    notification.notification_type
-                                  )}
-                              </h3>
-
-                              {!notification.is_read && (
-                                <span className="w-2 h-2 rounded-full bg-[#27764d]" />
-                              )}
-
-                            </div>
-
-                            <p className="text-sm text-black/65 mt-2 leading-relaxed">
-                              {notification.message}
-                            </p>
-                          </div>
-
-                          <span
-                            className={`inline-flex self-start px-3 py-1.5 rounded-full text-xs font-medium ${getNotificationClass(
-                              notification.notification_type
-                            )}`}
-                          >
-                            {notification.is_read
-                              ? "Read"
-                              : "Unread"}
-                          </span>
-
+                  return (
+                    <article
+                      key={notification.id}
+                      className={`group py-5 sm:py-6 transition ${
+                        notification.is_read
+                          ? "opacity-80 hover:opacity-100"
+                          : "bg-[#f0f6f0] -mx-3 px-3 sm:-mx-4 sm:px-4"
+                      }`}
+                    >
+                      <div className="flex items-start gap-4">
+                        <div
+                          className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 ${style.background} ${style.color}`}
+                        >
+                          <NotificationIcon size={20} strokeWidth={1.8} />
                         </div>
 
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center flex-wrap gap-2">
+                                <h3 className="font-semibold text-[#294735]">
+                                  {notification.notification_type_display ||
+                                    getNotificationTitle(
+                                      notification.notification_type
+                                    )}
+                                </h3>
 
-                          <div className="flex items-center gap-2 text-xs text-black/40">
-                            <Clock3 size={14} />
+                                {!notification.is_read && (
+                                  <span className="w-2 h-2 rounded-full bg-[#2f7950]" />
+                                )}
+                              </div>
 
-                            <span>
-                              {formatDateTime(
-                                notification.created_at
-                              )}
+                              <p className="text-sm leading-relaxed text-[#66776c] mt-2">
+                                {notification.message}
+                              </p>
+                            </div>
+
+                            <span
+                              className={`text-xs font-medium flex-shrink-0 ${style.color}`}
+                            >
+                              {style.label}
                             </span>
                           </div>
 
-                          {!notification.is_read && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                markAsRead(notification.id)
-                              }
-                              className="inline-flex items-center gap-2 self-start px-3 py-2 rounded-lg bg-[#e8f5ee] text-[#27764d] text-xs font-medium hover:bg-[#bfe8d0] transition"
-                            >
-                              <CheckCheck size={15} />
-                              Mark as read
-                            </button>
-                          )}
+                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4">
+                            <div className="flex items-center gap-2 text-xs text-[#8a978e]">
+                              <Clock3 size={14} />
+                              <span>
+                                {formatDateTime(notification.created_at)}
+                              </span>
+                              <span className="text-[#c0c9c1]">•</span>
+                              <span>
+                                {notification.is_read ? "Read" : "Unread"}
+                              </span>
+                            </div>
 
+                            {!notification.is_read && (
+                              <button
+                                type="button"
+                                onClick={() => markAsRead(notification.id)}
+                                className="inline-flex items-center gap-2 self-start text-xs font-semibold text-[#286044] hover:text-[#173d2c] transition"
+                              >
+                                <CheckCheck size={15} />
+                                Mark as read
+                              </button>
+                            )}
+                          </div>
                         </div>
-
                       </div>
-
-                    </div>
-
-                  </div>
-                ))}
-
+                    </article>
+                  );
+                })}
               </div>
             )}
+          </section>
 
-          </div>
+          {/* Footer */}
+          {!loading && !error && notifications.length > 0 && (
+            <div className="mt-8 pt-5 border-t border-[#dfe7df] text-center">
+              <p className="text-xs text-[#8a978e]">
+                You're viewing your latest notification updates.
+              </p>
+            </div>
+          )}
         </div>
       </main>
     </div>
