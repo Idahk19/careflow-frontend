@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import {
   CalendarDays,
@@ -6,6 +7,7 @@ import {
   Clock3,
   Stethoscope,
   UserRound,
+  ArrowRight,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import PatientSidebar from "../components/PatientSidebar";
@@ -86,6 +88,14 @@ function BookAppointment() {
     (slot) => String(slot.id) === String(selectedSlot)
   );
 
+  const selectedServiceDetails = services.find(
+    (service) => String(service.id) === String(selectedService)
+  );
+
+  const selectedDoctorDetails = doctors.find(
+    (doctor) => String(doctor.id) === String(selectedDoctor)
+  );
+
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentTime(new Date());
@@ -94,6 +104,7 @@ function BookAppointment() {
     return () => clearInterval(interval);
   }, []);
 
+  // Load services
   useEffect(() => {
     const fetchServices = async () => {
       try {
@@ -111,7 +122,7 @@ function BookAppointment() {
         );
       } catch (error) {
         console.error("Failed to fetch services:", error);
-        setError("Failed to load services.");
+        setError("We couldn't load services. Please refresh the page.");
       } finally {
         setLoadingServices(false);
       }
@@ -120,6 +131,7 @@ function BookAppointment() {
     fetchServices();
   }, []);
 
+  // Load doctors when a service is selected
   useEffect(() => {
     let cancelled = false;
 
@@ -142,16 +154,14 @@ function BookAppointment() {
           ? response.data
           : response.data.results || [];
 
-        const activeDoctors = data.filter(
-          (doctor) => doctor.is_active !== false
+        setDoctors(
+          data.filter((doctor) => doctor.is_active !== false)
         );
-
-        setDoctors(activeDoctors);
       } catch (error) {
         if (cancelled) return;
 
         console.error("Failed to fetch doctors:", error);
-        setError("Failed to load doctors.");
+        setError("We couldn't load doctors. Please try again.");
       } finally {
         if (!cancelled) {
           setLoadingDoctors(false);
@@ -171,6 +181,7 @@ function BookAppointment() {
     };
   }, [selectedService]);
 
+  // Load available time slots
   useEffect(() => {
     let cancelled = false;
 
@@ -203,14 +214,11 @@ function BookAppointment() {
           ? response.data
           : response.data.results || [];
 
-        setSlots(
-          filterAvailableSlots(data, selectedDate)
-        );
+        setSlots(filterAvailableSlots(data, selectedDate));
       } catch (error) {
         if (cancelled) return;
 
         console.error("Failed to fetch available slots:", error);
-
         setSlots([]);
 
         if (error.response?.data?.date) {
@@ -222,7 +230,7 @@ function BookAppointment() {
               : String(dateError)
           );
         } else {
-          setError("Failed to load available time slots.");
+          setError("We couldn't load available times. Please try again.");
         }
       } finally {
         if (!cancelled) {
@@ -238,6 +246,7 @@ function BookAppointment() {
     };
   }, [selectedService, selectedDoctor, selectedDate]);
 
+  // Clear a selected slot if it is no longer available
   useEffect(() => {
     if (!selectedSlot) return;
 
@@ -254,15 +263,9 @@ function BookAppointment() {
     if (!time) return "";
 
     const [hours, minutes] = time.split(":");
-
     const date = new Date();
 
-    date.setHours(
-      Number(hours),
-      Number(minutes),
-      0,
-      0
-    );
+    date.setHours(Number(hours), Number(minutes), 0, 0);
 
     return date.toLocaleTimeString([], {
       hour: "numeric",
@@ -273,9 +276,18 @@ function BookAppointment() {
   const formatSlot = (slot) => {
     if (!slot) return "";
 
-    return `${formatTime(slot.start_time)} - ${formatTime(
-      slot.end_time
-    )}`;
+    return `${formatTime(slot.start_time)} - ${formatTime(slot.end_time)}`;
+  };
+
+  const formatDate = (date) => {
+    if (!date) return "";
+
+    return new Date(`${date}T00:00:00`).toLocaleDateString([], {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
   };
 
   const handleServiceChange = (event) => {
@@ -305,9 +317,7 @@ function BookAppointment() {
     if (!isSlotInFuture(slot, selectedDate)) {
       setSelectedSlot("");
       setCurrentTime(new Date());
-      setError(
-        "This time slot has already passed. Please select another slot."
-      );
+      setError("This time has passed. Please choose another time.");
       return;
     }
 
@@ -325,9 +335,7 @@ function BookAppointment() {
       !selectedDate ||
       !selectedSlot
     ) {
-      setError(
-        "Please select a service, doctor, date and time slot."
-      );
+      setError("Please complete all appointment details before continuing.");
       return;
     }
 
@@ -347,9 +355,7 @@ function BookAppointment() {
     ) {
       setSelectedSlot("");
       setCurrentTime(new Date());
-      setError(
-        "This time slot is no longer available. Please select another slot."
-      );
+      setError("This time is no longer available. Please choose another.");
       return;
     }
 
@@ -365,12 +371,10 @@ function BookAppointment() {
         slot: selectedSlot,
       });
 
-      setSuccess(
-        "Your appointment has been booked successfully."
-      );
-
+      setSuccess("Your appointment has been booked successfully.");
       setSelectedSlot("");
 
+      // Refresh slots after booking
       try {
         const response = await api.get(
           `/appointments/slots/?doctor=${selectedDoctor}&service=${selectedService}&date=${selectedDate}`
@@ -382,10 +386,7 @@ function BookAppointment() {
 
         setSlots(filterAvailableSlots(data, selectedDate));
       } catch (refreshError) {
-        console.error(
-          "Failed to refresh available slots:",
-          refreshError
-        );
+        console.error("Failed to refresh available slots:", refreshError);
       }
 
       setTimeout(() => {
@@ -410,9 +411,7 @@ function BookAppointment() {
             : String(detailError)
         );
       } else {
-        setError(
-          "Failed to book your appointment. Please try again."
-        );
+        setError("We couldn't complete your booking. Please try again.");
       }
 
       setCurrentTime(new Date());
@@ -421,137 +420,187 @@ function BookAppointment() {
     }
   };
 
+  const stepClass = (complete) =>
+    complete
+      ? "bg-[#1e5941] text-white"
+      : "bg-[#e8eee9] text-[#7b8c81]";
+
   return (
-    <div className="min-h-screen bg-[#f8faf9]">
+    <div className="min-h-screen bg-[#f8faf7] text-[#20372c]">
       <PatientSidebar />
 
       <main className="lg:ml-64 min-h-screen">
-        <div className="max-w-5xl mx-auto p-5 sm:p-8 lg:p-10">
-          <div className="mb-8">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-[#bfe8d0] flex items-center justify-center">
-                <CalendarPlus size={22} strokeWidth={1.8} />
-              </div>
+        <div className="max-w-6xl mx-auto px-5 py-7 sm:px-8 lg:px-10 lg:py-10">
 
+          {/* Page heading */}
+          <div className="mb-9">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#668575] mb-3">
+              Patient services
+            </p>
+
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
               <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-black">
-                  Book Appointment
+                <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#173d2c]">
+                  Book an appointment
                 </h1>
 
-                <p className="text-sm text-black/50 mt-1">
-                  Choose a service, doctor, date and available time
+                <p className="mt-2 text-sm sm:text-base text-[#718078]">
+                  Choose a service and a time that works for you.
                 </p>
+              </div>
+
+              <div className="flex items-center gap-2 text-sm text-[#527461]">
+                <CalendarPlus size={18} />
+                <span>Simple and secure booking</span>
               </div>
             </div>
           </div>
 
+          {/* Booking steps */}
+          <div className="flex items-center gap-2 sm:gap-4 mb-8 text-xs sm:text-sm">
+            <div className="flex items-center gap-2">
+              <span className={stepClass(Boolean(selectedService) && Boolean(selectedDoctor)) + " w-7 h-7 rounded-full flex items-center justify-center font-semibold"}>
+                1
+              </span>
+              <span className="text-[#40594b]">Details</span>
+            </div>
+
+            <div className="h-px flex-1 bg-[#dce5dd]" />
+
+            <div className="flex items-center gap-2">
+              <span className={stepClass(Boolean(selectedDate)) + " w-7 h-7 rounded-full flex items-center justify-center font-semibold"}>
+                2
+              </span>
+              <span className="text-[#40594b]">Date</span>
+            </div>
+
+            <div className="h-px flex-1 bg-[#dce5dd]" />
+
+            <div className="flex items-center gap-2">
+              <span className={stepClass(Boolean(selectedSlotDetails)) + " w-7 h-7 rounded-full flex items-center justify-center font-semibold"}>
+                3
+              </span>
+              <span className="text-[#40594b]">Time</span>
+            </div>
+          </div>
+
+          {/* Feedback messages */}
           {error && (
-            <div className="mb-6 px-4 py-3 rounded-xl bg-red-50 border border-red-100 text-sm text-red-600">
-              {error}
+            <div className="mb-6 flex items-start gap-3 border-l-4 border-red-400 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <span className="font-semibold">Please note:</span>
+              <span>{error}</span>
             </div>
           )}
 
           {success && (
-            <div className="mb-6 px-4 py-3 rounded-xl bg-[#e8f5ee] border border-[#bfe8d0] text-sm text-[#27764d] flex items-center gap-2">
-              <CheckCircle2 size={18} />
-              {success}
+            <div className="mb-6 flex items-center gap-3 border-l-4 border-[#39815c] bg-[#eaf4ed] px-4 py-3 text-sm text-[#245b3e]">
+              <CheckCircle2 size={19} />
+              <span>{success}</span>
             </div>
           )}
 
           <form onSubmit={handleBooking}>
-            <div className="bg-white rounded-2xl border border-black/5 p-5 sm:p-7 mb-6">
-              <div className="mb-6">
-                <h2 className="text-lg font-semibold text-black">
-                  Appointment Details
-                </h2>
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-10 items-start">
 
-                <p className="text-sm text-black/50 mt-1">
-                  Start by selecting the service you need.
-                </p>
-              </div>
+              {/* Main booking form */}
+              <div className="min-w-0">
 
-              <div className="space-y-6">
-                <div>
-                  <label className="flex items-center gap-2 text-sm font-medium text-black mb-2">
-                    <Stethoscope
-                      size={17}
-                      className="text-[#27764d]"
-                    />
-                    Service
-                  </label>
+                {/* Appointment details */}
+                <section className="border-b border-[#dfe7df] pb-8">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="w-10 h-10 rounded-full bg-[#e6f0e8] flex items-center justify-center text-[#285d40]">
+                      <Stethoscope size={19} />
+                    </div>
 
-                  <select
-                    value={selectedService}
-                    onChange={handleServiceChange}
-                    disabled={loadingServices}
-                    className="w-full h-12 px-4 rounded-xl border border-black/10 bg-white text-sm outline-none focus:border-[#8bcfa9] focus:ring-2 focus:ring-[#bfe8d0]/40 disabled:bg-black/[0.02] disabled:text-black/40"
-                  >
-                    <option value="">
-                      {loadingServices
-                        ? "Loading services..."
-                        : "Select a service"}
-                    </option>
+                    <div>
+                      <h2 className="font-semibold text-lg text-[#1d422f]">
+                        What do you need?
+                      </h2>
+                      <p className="text-sm text-[#7b8980]">
+                        Select a service and your preferred doctor.
+                      </p>
+                    </div>
+                  </div>
 
-                    {services.map((service) => (
-                      <option
-                        key={service.id}
-                        value={service.id}
+                  <div className="space-y-5">
+                    <div>
+                      <label className="block text-sm font-semibold text-[#40594b] mb-2">
+                        Medical service
+                      </label>
+
+                      <select
+                        value={selectedService}
+                        onChange={handleServiceChange}
+                        disabled={loadingServices}
+                        className="w-full h-12 px-4 rounded-lg border border-[#d7e1d8] bg-white text-sm text-[#263e31] outline-none transition focus:border-[#4d8964] focus:ring-2 focus:ring-[#4d8964]/10 disabled:bg-[#f1f4f1] disabled:text-[#89958c]"
                       >
-                        {service.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                        <option value="">
+                          {loadingServices
+                            ? "Loading services..."
+                            : "Choose a medical service"}
+                        </option>
 
-                <div>
-                  <label className="flex items-center gap-2 text-sm font-medium text-black mb-2">
-                    <UserRound
-                      size={17}
-                      className="text-[#27764d]"
-                    />
-                    Doctor
-                  </label>
+                        {services.map((service) => (
+                          <option key={service.id} value={service.id}>
+                            {service.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                  <select
-                    value={selectedDoctor}
-                    onChange={handleDoctorChange}
-                    disabled={
-                      !selectedService || loadingDoctors
-                    }
-                    className="w-full h-12 px-4 rounded-xl border border-black/10 bg-white text-sm outline-none focus:border-[#8bcfa9] focus:ring-2 focus:ring-[#bfe8d0]/40 disabled:bg-black/[0.02] disabled:text-black/40"
-                  >
-                    <option value="">
-                      {!selectedService
-                        ? "Select a service first"
-                        : loadingDoctors
-                        ? "Loading doctors..."
-                        : doctors.length === 0
-                        ? "No doctors available"
-                        : "Select a doctor"}
-                    </option>
+                    <div>
+                      <label className="block text-sm font-semibold text-[#40594b] mb-2">
+                        Preferred doctor
+                      </label>
 
-                    {doctors.map((doctor) => (
-                      <option
-                        key={doctor.id}
-                        value={doctor.id}
+                      <select
+                        value={selectedDoctor}
+                        onChange={handleDoctorChange}
+                        disabled={!selectedService || loadingDoctors}
+                        className="w-full h-12 px-4 rounded-lg border border-[#d7e1d8] bg-white text-sm text-[#263e31] outline-none transition focus:border-[#4d8964] focus:ring-2 focus:ring-[#4d8964]/10 disabled:bg-[#f1f4f1] disabled:text-[#89958c]"
                       >
-                        Dr. {doctor.first_name}{" "}
-                        {doctor.last_name}
-                        {doctor.specialization
-                          ? ` — ${doctor.specialization}`
-                          : ""}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                        <option value="">
+                          {!selectedService
+                            ? "Choose a service first"
+                            : loadingDoctors
+                            ? "Loading doctors..."
+                            : doctors.length === 0
+                            ? "No doctors available"
+                            : "Choose a doctor"}
+                        </option>
 
-                <div>
-                  <label className="flex items-center gap-2 text-sm font-medium text-black mb-2">
-                    <CalendarDays
-                      size={17}
-                      className="text-[#27764d]"
-                    />
-                    Date
+                        {doctors.map((doctor) => (
+                          <option key={doctor.id} value={doctor.id}>
+                            Dr. {doctor.first_name} {doctor.last_name}
+                            {doctor.specialization
+                              ? ` — ${doctor.specialization}`
+                              : ""}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Date selection */}
+                <section className="py-8 border-b border-[#dfe7df]">
+                  <div className="flex items-center gap-3 mb-6">
+                    <div className="w-10 h-10 rounded-full bg-[#e6f0e8] flex items-center justify-center text-[#285d40]">
+                      <CalendarDays size={19} />
+                    </div>
+
+                    <div>
+                      <h2 className="font-semibold text-lg text-[#1d422f]">
+                        When would you like to come?
+                      </h2>
+                      <p className="text-sm text-[#7b8980]">
+                        Choose a convenient appointment date.
+                      </p>
+                    </div>
+                  </div>
+
+                  <label className="block text-sm font-semibold text-[#40594b] mb-2">
+                    Appointment date
                   </label>
 
                   <input
@@ -560,146 +609,157 @@ function BookAppointment() {
                     min={today}
                     onChange={handleDateChange}
                     disabled={!selectedDoctor}
-                    className="w-full h-12 px-4 rounded-xl border border-black/10 bg-white text-sm outline-none focus:border-[#8bcfa9] focus:ring-2 focus:ring-[#bfe8d0]/40 disabled:bg-black/[0.02] disabled:text-black/40"
+                    className="w-full sm:max-w-sm h-12 px-4 rounded-lg border border-[#d7e1d8] bg-white text-sm text-[#263e31] outline-none transition focus:border-[#4d8964] focus:ring-2 focus:ring-[#4d8964]/10 disabled:bg-[#f1f4f1] disabled:text-[#89958c]"
                   />
-                </div>
-              </div>
-            </div>
+                </section>
 
-            <div className="bg-white rounded-2xl border border-black/5 p-5 sm:p-7 mb-6">
-              <div className="flex items-center justify-between mb-6">
-                <div>
-                  <h2 className="text-lg font-semibold text-black">
-                    Available Time Slots
+                {/* Time selection */}
+                <section className="pt-8">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-[#e6f0e8] flex items-center justify-center text-[#285d40]">
+                        <Clock3 size={19} />
+                      </div>
+
+                      <div>
+                        <h2 className="font-semibold text-lg text-[#1d422f]">
+                          Choose a time
+                        </h2>
+                        <p className="text-sm text-[#7b8980]">
+                          Select one of the available times.
+                        </p>
+                      </div>
+                    </div>
+
+                    {selectedDate && !loadingSlots && (
+                      <span className="text-xs font-medium text-[#527461]">
+                        {availableSlots.length} times available
+                      </span>
+                    )}
+                  </div>
+
+                  {!selectedDate ? (
+                    <p className="text-sm text-[#7b8980] py-5">
+                      Choose a doctor and date first to see available times.
+                    </p>
+                  ) : loadingSlots ? (
+                    <div className="flex items-center gap-3 py-6 text-sm text-[#718078]">
+                      <div className="w-5 h-5 border-2 border-[#b7d2bd] border-t-[#285d40] rounded-full animate-spin" />
+                      Checking available times...
+                    </div>
+                  ) : availableSlots.length === 0 ? (
+                    <div className="py-6">
+                      <p className="font-medium text-[#40594b]">
+                        No available times
+                      </p>
+                      <p className="text-sm text-[#7b8980] mt-1">
+                        Please choose another date to see more appointment times.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      {availableSlots.map((slot) => {
+                        const isSelected =
+                          String(selectedSlot) === String(slot.id);
+
+                        return (
+                          <button
+                            key={slot.id}
+                            type="button"
+                            onClick={() => handleSlotChange(slot)}
+                            className={`min-h-12 px-3 py-3 rounded-lg border text-sm font-medium transition ${
+                              isSelected
+                                ? "bg-[#1e5941] border-[#1e5941] text-white"
+                                : "bg-white border-[#d7e1d8] text-[#40594b] hover:border-[#4d8964] hover:bg-[#f0f6f0]"
+                            }`}
+                          >
+                            <span className="flex items-center justify-center gap-2">
+                              <Clock3 size={15} />
+                              {formatSlot(slot)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              </div>
+
+              {/* Booking summary */}
+              <aside className="lg:sticky lg:top-8">
+                <div className="bg-[#eaf1e9] p-6 rounded-xl">
+                  <p className="text-xs uppercase tracking-[0.16em] font-semibold text-[#668575] mb-2">
+                    Your booking
+                  </p>
+
+                  <h2 className="text-xl font-semibold text-[#1d422f] mb-6">
+                    Appointment summary
                   </h2>
 
-                  <p className="text-sm text-black/50 mt-1">
-                    {selectedDate
-                      ? "Select an available time for your appointment."
-                      : "Select a date to view available times."}
-                  </p>
-                </div>
+                  <div className="space-y-5 text-sm">
+                    <div>
+                      <p className="text-[#78877d] mb-1">Service</p>
+                      <p className="font-semibold text-[#294735]">
+                        {selectedServiceDetails?.name || "Not selected"}
+                      </p>
+                    </div>
 
-                {selectedDate && !loadingSlots && (
-                  <div className="hidden sm:flex items-center gap-2 text-sm text-[#27764d]">
-                    <Clock3 size={16} />
-                    {availableSlots.length} available
-                  </div>
-                )}
-              </div>
+                    <div className="border-t border-[#d4e0d4] pt-4">
+                      <p className="text-[#78877d] mb-1">Doctor</p>
+                      <p className="font-semibold text-[#294735]">
+                        {selectedDoctorDetails
+                          ? `Dr. ${selectedDoctorDetails.first_name} ${selectedDoctorDetails.last_name}`
+                          : "Not selected"}
+                      </p>
+                    </div>
 
-              {!selectedDate ? (
-                <div className="py-10 text-center">
-                  <div className="w-14 h-14 rounded-2xl bg-[#e8f5ee] flex items-center justify-center mx-auto mb-4">
-                    <CalendarDays
-                      size={25}
-                      className="text-[#27764d]"
-                      strokeWidth={1.7}
-                    />
-                  </div>
+                    <div className="border-t border-[#d4e0d4] pt-4">
+                      <p className="text-[#78877d] mb-1">Date</p>
+                      <p className="font-semibold text-[#294735]">
+                        {selectedDate
+                          ? formatDate(selectedDate)
+                          : "Not selected"}
+                      </p>
+                    </div>
 
-                  <h3 className="font-semibold text-black">
-                    Choose a date
-                  </h3>
-
-                  <p className="text-sm text-black/50 mt-1">
-                    Available appointment times will appear here.
-                  </p>
-                </div>
-              ) : loadingSlots ? (
-                <div className="py-10 text-center">
-                  <div className="w-8 h-8 border-2 border-[#bfe8d0] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-
-                  <p className="text-sm text-black/50">
-                    Checking available times...
-                  </p>
-                </div>
-              ) : availableSlots.length === 0 ? (
-                <div className="py-10 text-center">
-                  <div className="w-14 h-14 rounded-2xl bg-[#f1f5f3] flex items-center justify-center mx-auto mb-4">
-                    <Clock3
-                      size={25}
-                      className="text-black/40"
-                      strokeWidth={1.7}
-                    />
+                    <div className="border-t border-[#d4e0d4] pt-4">
+                      <p className="text-[#78877d] mb-1">Time</p>
+                      <p className="font-semibold text-[#294735]">
+                        {selectedSlotDetails
+                          ? formatSlot(selectedSlotDetails)
+                          : "Not selected"}
+                      </p>
+                    </div>
                   </div>
 
-                  <h3 className="font-semibold text-black">
-                    No available slots
-                  </h3>
+                  <div className="mt-7 pt-5 border-t border-[#d4e0d4]">
+                    <button
+                      type="submit"
+                      disabled={
+                        booking ||
+                        !selectedService ||
+                        !selectedDoctor ||
+                        !selectedDate ||
+                        !selectedSlotDetails
+                      }
+                      className="w-full min-h-12 px-5 py-3 rounded-lg bg-[#1e5941] text-white font-semibold text-sm flex items-center justify-center gap-2 hover:bg-[#174832] transition disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      {booking ? (
+                        "Booking appointment..."
+                      ) : (
+                        <>
+                          Confirm appointment
+                          <ArrowRight size={17} />
+                        </>
+                      )}
+                    </button>
 
-                  <p className="text-sm text-black/50 mt-1">
-                    There are no available future appointments
-                    for this date. Please choose another date.
-                  </p>
+                    <p className="text-xs text-center text-[#78877d] mt-3">
+                      Please check your details before confirming.
+                    </p>
+                  </div>
                 </div>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                  {availableSlots.map((slot) => {
-                    const isSelected =
-                      String(selectedSlot) ===
-                      String(slot.id);
-
-                    return (
-                      <button
-                        key={slot.id}
-                        type="button"
-                        onClick={() =>
-                          handleSlotChange(slot)
-                        }
-                        className={`min-h-14 px-3 py-3 rounded-xl border text-sm font-medium transition ${
-                          isSelected
-                            ? "bg-[#bfe8d0] border-[#8bcfa9] text-[#1f6040]"
-                            : "bg-white border-black/10 text-black/70 hover:border-[#8bcfa9] hover:bg-[#f5faf7]"
-                        }`}
-                      >
-                        <div className="flex items-center justify-center gap-2">
-                          <Clock3 size={15} />
-
-                          <span>
-                            {formatSlot(slot)}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            <div className="bg-white rounded-2xl border border-black/5 p-5 sm:p-7">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                  <p className="text-sm text-black/50">
-                    Selected appointment
-                  </p>
-
-                  <p className="font-semibold text-black mt-1">
-                    {selectedService &&
-                    selectedDoctor &&
-                    selectedDate &&
-                    selectedSlotDetails
-                      ? formatSlot(selectedSlotDetails)
-                      : "Select all appointment details"}
-                  </p>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={
-                    booking ||
-                    !selectedService ||
-                    !selectedDoctor ||
-                    !selectedDate ||
-                    !selectedSlotDetails
-                  }
-                  className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#bfe8d0] text-black font-semibold text-sm hover:bg-[#aee0c2] transition disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {booking
-                    ? "Booking..."
-                    : "Book Appointment"}
-                </button>
-              </div>
+              </aside>
             </div>
           </form>
         </div>
