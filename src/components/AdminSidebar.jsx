@@ -113,6 +113,20 @@ function AdminSidebar() {
               </NavLink>
 
               <NavLink
+                to="/admin/announcements"
+                className={navLinkClass}
+                onClick={closeSidebar}
+              >
+                <CalendarDays
+                  size={19}
+                  strokeWidth={1.8}
+                />
+
+                <span>
+                  Add Announcement
+                </span>
+              </NavLink>
+              <NavLink
                 to="/admin/appointments"
                 className={navLinkClass}
                 onClick={closeSidebar}
