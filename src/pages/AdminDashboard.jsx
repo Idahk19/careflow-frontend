@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -18,6 +19,8 @@ import {
   HeartPulse,
   TrendingUp,
   CircleAlert,
+  LayoutDashboard,
+  Sparkles,
 } from "lucide-react";
 import AdminSidebar from "../components/AdminSidebar";
 import api from "../services/api";
@@ -31,6 +34,7 @@ function AdminDashboard() {
   const [appointmentsLoading, setAppointmentsLoading] = useState(true);
   const [error, setError] = useState("");
   const [activityError, setActivityError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
 
   const today = new Date();
 
@@ -46,9 +50,9 @@ function AdminDashboard() {
 
     const fetchDashboard = async () => {
       try {
-        const response = await api.get(
-          "/hospital/admin/dashboard/"
-        );
+        setError("");
+
+        const response = await api.get("/hospital/admin/dashboard/");
 
         if (active) {
           setDashboardData(response.data);
@@ -85,11 +89,14 @@ function AdminDashboard() {
 
     const fetchAppointments = async () => {
       try {
+        setActivityError("");
+
         const response = await api.get("/appointments/admin/");
 
         if (!active) return;
 
         const data = response.data;
+
         const records = Array.isArray(data)
           ? data
           : Array.isArray(data?.results)
@@ -99,7 +106,6 @@ function AdminDashboard() {
               : [];
 
         setAppointments(records);
-        setActivityError("");
       } catch (error) {
         console.error("Recent appointments API error:", error);
 
@@ -127,7 +133,15 @@ function AdminDashboard() {
     return () => {
       active = false;
     };
-  }, [navigate]);
+  }, [navigate, refreshKey]);
+
+  const handleRefresh = () => {
+    setLoading(true);
+    setAppointmentsLoading(true);
+    setError("");
+    setActivityError("");
+    setRefreshKey((previous) => previous + 1);
+  };
 
   const stats = [
     {
@@ -135,36 +149,54 @@ function AdminDashboard() {
       value: dashboardData?.total_patients ?? 0,
       description: "Registered patients",
       icon: UsersRound,
+      accent: "bg-[#d8f3e3]",
+      iconColor: "text-[#246b43]",
+      numberColor: "text-[#174b32]",
     },
     {
       title: "Total Doctors",
       value: dashboardData?.total_doctors ?? 0,
       description: "Registered doctors",
       icon: Stethoscope,
+      accent: "bg-[#e2eee7]",
+      iconColor: "text-[#286b45]",
+      numberColor: "text-[#174b32]",
     },
     {
       title: "Total Services",
       value: dashboardData?.total_services ?? 0,
       description: "Hospital services",
       icon: BriefcaseMedical,
+      accent: "bg-[#e6f1df]",
+      iconColor: "text-[#477b42]",
+      numberColor: "text-[#174b32]",
     },
     {
       title: "Total Appointments",
       value: dashboardData?.total_appointments ?? 0,
       description: "All appointment records",
       icon: CalendarDays,
+      accent: "bg-[#dcefe8]",
+      iconColor: "text-[#27775a]",
+      numberColor: "text-[#174b32]",
     },
     {
       title: "Departments",
       value: dashboardData?.total_departments ?? 0,
       description: "Hospital departments",
       icon: Building2,
+      accent: "bg-[#e8f2e8]",
+      iconColor: "text-[#47734b]",
+      numberColor: "text-[#174b32]",
     },
     {
       title: "Total Users",
       value: dashboardData?.total_users ?? 0,
       description: "All registered accounts",
       icon: UsersRound,
+      accent: "bg-[#dceee2]",
+      iconColor: "text-[#246b43]",
+      numberColor: "text-[#174b32]",
     },
   ];
 
@@ -174,7 +206,7 @@ function AdminDashboard() {
     if (normalized === "BOOKED") {
       return {
         label: "Booked",
-        className: "bg-blue-50 text-blue-700",
+        className: "bg-blue-50 text-blue-700 border-blue-100",
         icon: CalendarCheck,
       };
     }
@@ -182,7 +214,7 @@ function AdminDashboard() {
     if (normalized === "CHECKED_IN") {
       return {
         label: "Checked in",
-        className: "bg-amber-50 text-amber-700",
+        className: "bg-amber-50 text-amber-700 border-amber-100",
         icon: Clock3,
       };
     }
@@ -190,7 +222,7 @@ function AdminDashboard() {
     if (normalized === "COMPLETED") {
       return {
         label: "Completed",
-        className: "bg-emerald-50 text-emerald-700",
+        className: "bg-emerald-50 text-emerald-700 border-emerald-100",
         icon: CheckCircle2,
       };
     }
@@ -198,7 +230,7 @@ function AdminDashboard() {
     if (normalized === "CANCELLED") {
       return {
         label: "Cancelled",
-        className: "bg-red-50 text-red-600",
+        className: "bg-red-50 text-red-600 border-red-100",
         icon: XCircle,
       };
     }
@@ -206,14 +238,14 @@ function AdminDashboard() {
     if (normalized === "MISSED") {
       return {
         label: "Missed",
-        className: "bg-orange-50 text-orange-700",
+        className: "bg-orange-50 text-orange-700 border-orange-100",
         icon: CircleAlert,
       };
     }
 
     return {
       label: normalized || "Unknown",
-      className: "bg-gray-100 text-gray-600",
+      className: "bg-gray-100 text-gray-600 border-gray-200",
       icon: Activity,
     };
   };
@@ -395,30 +427,35 @@ function AdminDashboard() {
 
   const quickActions = [
     {
+      number: "01",
       title: "Manage appointments",
       description: "Review bookings and appointment statuses",
       icon: CalendarDays,
       path: "/admin/appointments",
     },
     {
+      number: "02",
       title: "Manage doctors",
       description: "View and manage hospital doctors",
       icon: Stethoscope,
       path: "/admin/doctors",
     },
     {
+      number: "03",
       title: "Manage patients",
       description: "Review registered patient accounts",
       icon: UsersRound,
       path: "/admin/patients",
     },
     {
+      number: "04",
       title: "Manage departments",
       description: "Organize hospital departments",
       icon: Building2,
       path: "/admin/departments",
     },
     {
+      number: "05",
       title: "Manage services",
       description: "Maintain available hospital services",
       icon: BriefcaseMedical,
@@ -426,9 +463,7 @@ function AdminDashboard() {
     },
   ];
 
-  const handleRefresh = () => {
-    window.location.reload();
-  };
+  const loadedAppointments = appointments.length;
 
   return (
     <div className="min-h-screen bg-[#f5faf7]">
@@ -436,27 +471,30 @@ function AdminDashboard() {
 
       <main className="ml-0 min-h-screen lg:ml-64">
         <div className="mx-auto max-w-[1600px] p-5 sm:p-8 lg:p-10">
-          <header className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#4f9f70]">
-                CareFlow administration
-              </p>
 
-              <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#101915] sm:text-4xl">
+          {/* HEADER */}
+          <header className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-[#4f9f70]">
+                <LayoutDashboard size={15} />
+                CareFlow administration
+              </div>
+
+              <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#14251b] sm:text-4xl">
                 Dashboard
               </h1>
 
               <p className="mt-2 text-sm text-gray-500 sm:text-base">
-                Your hospital operations at a glance.
+                Your hospital operations, all in one place.
               </p>
             </div>
 
             <div className="flex items-center justify-between gap-4 sm:justify-end">
-              <div className="text-left sm:text-right">
-                <p className="text-xs font-medium uppercase tracking-wider text-gray-400">
+              <div className="sm:text-right">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400">
                   Today
                 </p>
-                <p className="mt-1 text-sm font-semibold text-gray-700">
+                <p className="mt-1 text-sm font-semibold text-[#243b2d]">
                   {formattedDate}
                 </p>
               </div>
@@ -464,17 +502,88 @@ function AdminDashboard() {
               <button
                 type="button"
                 onClick={handleRefresh}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-600 transition hover:border-[#9ee6bd] hover:text-[#286b45]"
+                disabled={loading || appointmentsLoading}
                 aria-label="Refresh dashboard"
                 title="Refresh dashboard"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#dcebe1] bg-white text-[#286b45] shadow-sm transition hover:border-[#83c99d] hover:bg-[#e8f5ee] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <RefreshCw size={18} />
+                <RefreshCw
+                  size={18}
+                  className={
+                    loading || appointmentsLoading ? "animate-spin" : ""
+                  }
+                />
               </button>
             </div>
           </header>
 
+          {/* WELCOME HERO */}
+          <section className="relative isolate overflow-hidden rounded-[28px] bg-[#174b32] px-6 py-8 text-white shadow-xl shadow-[#174b32]/10 sm:px-9 sm:py-10">
+            <div className="pointer-events-none absolute -right-16 -top-28 -z-10 h-80 w-80 rounded-full border-[45px] border-white/[0.045]" />
+            <div className="pointer-events-none absolute -bottom-36 right-44 -z-10 h-72 w-72 rounded-full border-[35px] border-[#bfe8d0]/[0.07]" />
+            <div className="pointer-events-none absolute right-0 top-0 -z-10 h-full w-1/2 bg-gradient-to-l from-[#4f9f70]/20 to-transparent" />
+
+            <div className="relative z-10 flex flex-col justify-between gap-8 md:flex-row md:items-center">
+              <div className="max-w-2xl">
+                <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-[#d5f3df]">
+                  <Sparkles size={14} />
+                  Hospital management centre
+                </div>
+
+                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
+                  Welcome to your
+                  <span className="block text-[#bfe8d0]">
+                    administration hub.
+                  </span>
+                </h2>
+
+                <p className="mt-4 max-w-xl text-sm leading-7 text-white/70 sm:text-base">
+                  Keep track of your hospital, monitor appointment activity,
+                  and manage the people and services that keep CareFlow
+                  running.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => navigate("/admin/appointments")}
+                  className="mt-7 inline-flex items-center gap-3 rounded-xl bg-[#bfe8d0] px-5 py-3 text-sm font-bold text-[#174b32] transition hover:bg-white"
+                >
+                  Explore appointments
+                  <ArrowUpRight size={17} />
+                </button>
+              </div>
+
+              <div className="hidden shrink-0 items-center justify-center md:flex">
+                <div className="relative flex h-40 w-40 items-center justify-center rounded-full border border-white/15 bg-white/[0.07]">
+                  <div className="absolute inset-3 rounded-full border border-dashed border-white/25" />
+                  <div className="flex h-24 w-24 items-center justify-center rounded-[28px] bg-[#bfe8d0] text-[#174b32] shadow-lg shadow-black/10">
+                    <HeartPulse size={47} strokeWidth={1.6} />
+                  </div>
+                  <span className="absolute -right-1 top-5 h-4 w-4 rounded-full border-4 border-[#174b32] bg-[#a6e4b9]" />
+                  <span className="absolute -bottom-1 left-7 h-3 w-3 rounded-full bg-[#8acba2]" />
+                </div>
+              </div>
+            </div>
+
+            <div className="relative z-10 mt-9 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/15 pt-5 text-xs text-white/65">
+              <span className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-[#9de1b3]" />
+                Hospital overview
+              </span>
+              <span className="flex items-center gap-2">
+                <Activity size={14} />
+                Appointment monitoring
+              </span>
+              <span className="flex items-center gap-2">
+                <UsersRound size={14} />
+                Staff and patient management
+              </span>
+            </div>
+          </section>
+
+          {/* ERROR MESSAGE */}
           {error && (
-            <div className="mt-8 flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
+            <div className="mt-7 flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
               <CircleAlert size={20} className="mt-0.5 shrink-0" />
               <div>
                 <p className="font-semibold">Dashboard unavailable</p>
@@ -483,142 +592,152 @@ function AdminDashboard() {
             </div>
           )}
 
-          <section className="mt-9">
-            <div className="mb-5">
-              <h2 className="text-lg font-bold text-[#101915]">
-                Hospital overview
-              </h2>
-              <p className="mt-1 text-sm text-gray-500">
-                A summary of your registered hospital records.
-              </p>
+          {/* HOSPITAL OVERVIEW */}
+          <section className="mt-10">
+            <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#4f9f70]">
+                  At a glance
+                </p>
+                <h2 className="mt-1 text-xl font-bold text-[#14251b] sm:text-2xl">
+                  Hospital overview
+                </h2>
+                <p className="mt-1 text-sm text-gray-500">
+                  A snapshot of your registered hospital records.
+                </p>
+              </div>
+
+              <span className="text-xs font-medium text-gray-400">
+                {loading ? "Updating records..." : "Your hospital statistics"}
+              </span>
             </div>
 
-            {loading ? (
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {stats.map((stat) => (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {stats.map((stat, index) => {
+                const Icon = stat.icon;
+
+                return (
                   <div
                     key={stat.title}
-                    className="animate-pulse rounded-2xl border border-[#bfe8d0] bg-[#bfe8d0] p-6"
+                    className={`group relative overflow-hidden rounded-2xl border border-[#e2eee6] bg-white p-5 transition duration-300 hover:-translate-y-1 hover:border-[#b0dfc1] hover:shadow-lg hover:shadow-[#174b32]/[0.06] sm:p-6 ${
+                      index === 0 ? "xl:rounded-tl-[28px]" : ""
+                    } ${index === 2 ? "xl:rounded-tr-[28px]" : ""}`}
                   >
-                    <div className="h-4 w-28 rounded bg-black/10" />
-                    <div className="mt-5 h-9 w-20 rounded bg-black/10" />
-                    <div className="mt-4 h-3 w-36 rounded bg-black/10" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {stats.map((stat) => {
-                  const Icon = stat.icon;
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="text-sm font-medium text-gray-500">
+                          {stat.title}
+                        </p>
 
-                  return (
-                    <div
-                      key={stat.title}
-                      className="group rounded-2xl border border-[#b0dfc1] bg-[#bfe8d0] p-6 transition duration-200 hover:-translate-y-1 hover:border-[#83c99d] hover:bg-[#b3e3c6] hover:shadow-lg hover:shadow-[#101915]/5"
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <div>
-                          <p className="text-sm font-medium text-black/65">
-                            {stat.title}
-                          </p>
+                        <p className={`mt-4 text-4xl font-bold tracking-tight ${stat.numberColor}`}>
+                          {loading ? (
+                            <span className="inline-block h-9 w-20 animate-pulse rounded-lg bg-[#e8f5ee]" />
+                          ) : (
+                            Number(stat.value).toLocaleString()
+                          )}
+                        </p>
 
-                          <p className="mt-3 text-4xl font-bold tracking-tight text-[#101915]">
-                            {stat.value.toLocaleString()}
-                          </p>
+                        <p className="mt-2 text-xs text-gray-400">
+                          {stat.description}
+                        </p>
+                      </div>
 
-                          <p className="mt-2 text-xs text-black/55">
-                            {stat.description}
-                          </p>
-                        </div>
-
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/65 transition group-hover:bg-white/85">
-                          <Icon
-                            size={23}
-                            strokeWidth={1.8}
-                            className="text-[#101915]"
-                          />
-                        </div>
+                      <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${stat.accent} transition duration-300 group-hover:scale-110`}>
+                        <Icon size={23} strokeWidth={1.8} className={stat.iconColor} />
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
+
+                    <div className="mt-5 h-1 w-full overflow-hidden rounded-full bg-[#f0f5f1]">
+                      <div
+                        className={`h-full rounded-full ${stat.accent} transition-all duration-500 group-hover:w-full`}
+                        style={{ width: `${[72, 58, 66, 84, 48, 62][index]}%` }}
+                      />
+                    </div>
+
+                    <div className="pointer-events-none absolute -bottom-9 -right-8 h-24 w-24 rounded-full bg-[#e8f5ee]/60 transition duration-300 group-hover:scale-150" />
+                  </div>
+                );
+              })}
+            </div>
           </section>
 
-          <section className="mt-9 grid grid-cols-1 gap-6 xl:grid-cols-3">
-            <div className="rounded-2xl border border-gray-100 bg-white p-6 xl:col-span-2">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {/* ACTIVITY AND APPOINTMENT OVERVIEW */}
+          <section className="mt-10 grid grid-cols-1 gap-6 xl:grid-cols-3">
+
+            {/* RECENT ACTIVITY */}
+            <div className="overflow-hidden rounded-[24px] border border-[#e2eee6] bg-white p-5 shadow-sm sm:p-7 xl:col-span-2">
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                 <div>
                   <div className="flex items-center gap-2">
-                    <Activity size={19} className="text-[#4f9f70]" />
-                    <h2 className="text-lg font-bold text-[#101915]">
-                      Recent activity
-                    </h2>
-                  </div>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#e8f5ee] text-[#286b45]">
+                      <Activity size={19} />
+                    </div>
 
-                  <p className="mt-1 text-sm text-gray-500">
-                    The latest appointment records in CareFlow.
-                  </p>
+                    <div>
+                      <h2 className="text-lg font-bold text-[#14251b]">
+                        Recent activity
+                      </h2>
+                      <p className="text-xs text-gray-400">
+                        Latest appointment records
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => navigate("/admin/appointments")}
-                  className="inline-flex items-center gap-2 self-start text-sm font-semibold text-[#3e8b5c] transition hover:text-black sm:self-center"
+                  className="inline-flex items-center gap-2 self-start rounded-lg px-3 py-2 text-sm font-semibold text-[#327b50] transition hover:bg-[#e8f5ee] sm:self-center"
                 >
                   All appointments
                   <ArrowUpRight size={16} />
                 </button>
               </div>
 
-              <div className="mt-6">
+              <div className="mt-7">
                 {appointmentsLoading ? (
-                  <div className="space-y-5">
-                    {[1, 2, 3].map((item) => (
-                      <div
-                        key={item}
-                        className="flex animate-pulse items-center gap-4"
-                      >
-                        <div className="h-11 w-11 rounded-xl bg-gray-100" />
+                  <div className="space-y-6">
+                    {[1, 2, 3, 4].map((item) => (
+                      <div key={item} className="flex animate-pulse items-center gap-4">
+                        <div className="h-12 w-12 rounded-2xl bg-[#edf4ef]" />
                         <div className="flex-1">
                           <div className="h-4 w-40 rounded bg-gray-100" />
-                          <div className="mt-2 h-3 w-28 rounded bg-gray-100" />
+                          <div className="mt-2 h-3 w-56 rounded bg-gray-100" />
                         </div>
                       </div>
                     ))}
                   </div>
                 ) : activityError ? (
-                  <div className="rounded-xl bg-gray-50 p-5 text-sm text-gray-500">
-                    <p>{activityError}</p>
+                  <div className="rounded-2xl bg-[#f7faf8] p-6 text-sm text-gray-500">
+                    <div className="flex items-center gap-2 text-gray-700">
+                      <CircleAlert size={18} />
+                      <span className="font-semibold">Activity unavailable</span>
+                    </div>
+                    <p className="mt-2">{activityError}</p>
                     <button
                       type="button"
                       onClick={() => navigate("/admin/appointments")}
-                      className="mt-3 font-semibold text-[#3e8b5c] hover:text-black"
+                      className="mt-4 font-semibold text-[#327b50] hover:text-[#174b32]"
                     >
                       Open appointments
                     </button>
                   </div>
                 ) : recentAppointments.length === 0 ? (
-                  <div className="flex flex-col items-center py-10 text-center">
-                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#e8f5ee]">
-                      <ClipboardList
-                        size={25}
-                        className="text-[#4f9f70]"
-                      />
+                  <div className="flex flex-col items-center py-12 text-center">
+                    <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-[#e8f5ee]">
+                      <ClipboardList size={27} className="text-[#4f9f70]" />
                     </div>
 
-                    <p className="mt-4 font-semibold text-gray-700">
+                    <p className="mt-4 font-semibold text-[#243b2d]">
                       No recent appointments
                     </p>
 
-                    <p className="mt-1 max-w-xs text-sm text-gray-400">
-                      Appointment activity will appear here when records
-                      are available.
+                    <p className="mt-1 max-w-xs text-sm leading-6 text-gray-400">
+                      Appointment activity will appear here when records are available.
                     </p>
                   </div>
                 ) : (
-                  <div className="divide-y divide-gray-100">
+                  <div className="divide-y divide-[#edf2ee]">
                     {recentAppointments.map((appointment, index) => {
                       const status = getStatus(appointment.status);
                       const StatusIcon = status.icon;
@@ -627,68 +746,84 @@ function AdminDashboard() {
                       const serviceName = getServiceName(appointment);
                       const doctorName = getDoctorName(appointment);
 
-                      const appointmentDate =
-                        getAppointmentDate(appointment);
-
-                      const appointmentTime =
-                        getAppointmentTime(appointment);
+                      const appointmentDate = getAppointmentDate(appointment);
+                      const appointmentTime = getAppointmentTime(appointment);
 
                       const recordTime =
                         appointment.booked_at ||
                         appointment.created_at ||
                         appointment.updated_at;
 
+                      const initials = patientName
+                        .split(" ")
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((part) => part[0])
+                        .join("")
+                        .toUpperCase();
+
                       return (
                         <div
                           key={appointment.id ?? `appointment-${index}`}
-                          className="flex flex-col gap-3 py-5 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+                          className="group flex flex-col gap-3 py-5 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
                         >
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e8f5ee]">
-                            <CalendarCheck
-                              size={20}
-                              className="text-[#3e8b5c]"
-                            />
+                          <div className="flex items-center gap-4 sm:contents">
+                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#e8f5ee] text-sm font-bold text-[#286b45] transition group-hover:bg-[#bfe8d0]">
+                              {initials || <CalendarCheck size={20} />}
+                            </div>
+
+                            <div className="min-w-0 flex-1 sm:hidden">
+                              <p className="truncate text-sm font-bold text-[#14251b]">
+                                {patientName}
+                              </p>
+                              <p className="mt-1 truncate text-xs text-gray-500">
+                                {serviceName}
+                              </p>
+                            </div>
                           </div>
 
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-[#101915]">
+                          <div className="hidden min-w-0 flex-1 sm:block">
+                            <p className="truncate text-sm font-bold text-[#14251b]">
                               {patientName}
                             </p>
 
                             <p className="mt-1 truncate text-sm text-gray-500">
-                              {serviceName} · {doctorName}
+                              {serviceName} <span className="text-gray-300">·</span> {doctorName}
                             </p>
+                          </div>
 
-                            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400">
-                              <span>
-                                {formatAppointmentDate(appointmentDate)}
-                                {appointmentTime
-                                  ? ` · ${appointmentTime}`
-                                  : ""}
-                              </span>
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400 sm:hidden">
+                            <span>
+                              {formatAppointmentDate(appointmentDate)}
+                              {appointmentTime ? ` · ${appointmentTime}` : ""}
+                            </span>
+                            <span>{doctorName}</span>
+                          </div>
 
-                              <span>
-                                {formatRelativeTime(recordTime)}
-                              </span>
-                            </div>
+                          <div className="hidden text-right sm:block">
+                            <p className="text-xs font-medium text-gray-600">
+                              {formatAppointmentDate(appointmentDate)}
+                            </p>
+                            <p className="mt-1 text-xs text-gray-400">
+                              {appointmentTime || "Time unavailable"}
+                            </p>
+                            <p className="mt-1 text-[11px] text-gray-400">
+                              {formatRelativeTime(recordTime)}
+                            </p>
                           </div>
 
                           <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
-                            <span
-                              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold ${status.className}`}
-                            >
-                              <StatusIcon size={13} />
+                            <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold ${status.className}`}>
+                              <StatusIcon size={12} />
                               {status.label}
                             </span>
 
                             <button
                               type="button"
-                              onClick={() =>
-                                navigate("/admin/appointments")
-                              }
-                              className="text-xs font-semibold text-gray-400 transition hover:text-[#3e8b5c]"
+                              onClick={() => navigate("/admin/appointments")}
+                              className="text-xs font-semibold text-gray-400 transition hover:text-[#327b50]"
                             >
-                              View
+                              View record
                             </button>
                           </div>
                         </div>
@@ -697,52 +832,78 @@ function AdminDashboard() {
                   </div>
                 )}
               </div>
+
+              {!appointmentsLoading && !activityError && recentAppointments.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => navigate("/admin/appointments")}
+                  className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl border border-[#e2eee6] py-3 text-sm font-semibold text-[#286b45] transition hover:border-[#b0dfc1] hover:bg-[#f5faf7]"
+                >
+                  View all appointment records
+                  <ArrowRight size={16} />
+                </button>
+              )}
             </div>
 
-            <div className="rounded-2xl border border-gray-100 bg-white p-6">
-              <div className="flex items-center gap-2">
-                <TrendingUp size={19} className="text-[#4f9f70]" />
-                <h2 className="text-lg font-bold text-[#101915]">
-                  Appointment overview
-                </h2>
-              </div>
+            {/* APPOINTMENT OVERVIEW */}
+            <div className="relative overflow-hidden rounded-[24px] bg-[#193d2a] p-6 text-white shadow-lg shadow-[#174b32]/10 sm:p-7">
+              <div className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full border-[30px] border-white/[0.05]" />
+              <div className="pointer-events-none absolute -bottom-20 -left-16 h-52 w-52 rounded-full border-[25px] border-[#bfe8d0]/[0.05]" />
 
-              <p className="mt-1 text-sm text-gray-500">
-                Status breakdown from the appointment records loaded.
-              </p>
-
-              {appointmentsLoading ? (
-                <div className="mt-8 space-y-5">
-                  {[1, 2, 3, 4].map((item) => (
-                    <div key={item} className="animate-pulse">
-                      <div className="h-3 w-24 rounded bg-gray-100" />
-                      <div className="mt-2 h-2 rounded-full bg-gray-100" />
-                    </div>
-                  ))}
+              <div className="relative z-10">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-[#bfe8d0]">
+                    <TrendingUp size={19} />
+                  </div>
+                  <h2 className="text-lg font-bold">
+                    Appointment overview
+                  </h2>
                 </div>
-              ) : activityError ? (
-                <p className="mt-6 rounded-xl bg-gray-50 p-4 text-sm text-gray-500">
-                  Status breakdown is unavailable because appointment data
-                  could not be loaded.
-                </p>
-              ) : (
-                <>
-                  <div className="mt-7">
-                    <div className="flex items-end justify-between gap-3">
-                      <p className="text-sm text-gray-500">
-                        Loaded appointments
-                      </p>
 
-                      <p className="text-3xl font-bold text-[#101915]">
-                        {appointments.length}
-                      </p>
+                <p className="mt-2 text-sm leading-6 text-white/55">
+                  Status breakdown from the appointment records loaded.
+                </p>
+
+                {appointmentsLoading ? (
+                  <div className="mt-8 space-y-5">
+                    {[1, 2, 3, 4].map((item) => (
+                      <div key={item} className="animate-pulse">
+                        <div className="h-3 w-24 rounded bg-white/10" />
+                        <div className="mt-3 h-2 rounded-full bg-white/10" />
+                      </div>
+                    ))}
+                  </div>
+                ) : activityError ? (
+                  <p className="mt-7 rounded-xl bg-white/10 p-4 text-sm leading-6 text-white/65">
+                    Status breakdown is unavailable because appointment data could not be loaded.
+                  </p>
+                ) : (
+                  <>
+                    <div className="mt-9 flex items-center justify-between gap-4">
+                      <div>
+                        <p className="text-xs font-medium uppercase tracking-wider text-white/50">
+                          Loaded appointments
+                        </p>
+                        <p className="mt-2 text-5xl font-bold tracking-tight text-white">
+                          {loadedAppointments.toLocaleString()}
+                        </p>
+                        <p className="mt-2 text-xs text-white/50">
+                          Total records retrieved
+                        </p>
+                      </div>
+
+                      <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border-[7px] border-[#bfe8d0]/20">
+                        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#bfe8d0] text-[#174b32]">
+                          <CalendarCheck size={29} />
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="mt-4 flex h-2.5 overflow-hidden rounded-full bg-gray-100">
+                    <div className="mt-8 flex h-3 overflow-hidden rounded-full bg-white/10">
                       {statusItems.map((item) => {
                         const percentage =
-                          appointments.length > 0
-                            ? (item.value / appointments.length) * 100
+                          loadedAppointments > 0
+                            ? (item.value / loadedAppointments) * 100
                             : 0;
 
                         return (
@@ -755,58 +916,65 @@ function AdminDashboard() {
                         );
                       })}
                     </div>
-                  </div>
 
-                  <div className="mt-7 space-y-5">
-                    {statusItems.map((item) => (
-                      <div
-                        key={item.label}
-                        className="flex items-center justify-between gap-3"
-                      >
-                        <div className="flex items-center gap-3">
-                          <span
-                            className={`h-2.5 w-2.5 rounded-full ${item.color}`}
-                          />
-                          <span className="text-sm text-gray-600">
-                            {item.label}
+                    <div className="mt-8 space-y-5">
+                      {statusItems.map((item) => (
+                        <div
+                          key={item.label}
+                          className="flex items-center justify-between gap-3"
+                        >
+                          <div className="flex items-center gap-3">
+                            <span className={`h-2.5 w-2.5 rounded-full ${item.color}`} />
+                            <span className="text-sm text-white/75">
+                              {item.label}
+                            </span>
+                          </div>
+
+                          <span className="text-sm font-bold text-white">
+                            {item.value.toLocaleString()}
                           </span>
                         </div>
+                      ))}
+                    </div>
 
-                        <span
-                          className={`text-sm font-bold ${item.textColor}`}
-                        >
-                          {item.value}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate("/admin/appointments")}
-                    className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 py-3 text-sm font-semibold text-[#101915] transition hover:border-[#9ee6bd] hover:bg-[#f5faf7]"
-                  >
-                    View all appointments
-                    <ArrowRight size={16} />
-                  </button>
-                </>
-              )}
+                    <button
+                      type="button"
+                      onClick={() => navigate("/admin/appointments")}
+                      className="mt-9 flex w-full items-center justify-center gap-2 rounded-xl bg-[#bfe8d0] py-3.5 text-sm font-bold text-[#174b32] transition hover:bg-white"
+                    >
+                      View all appointments
+                      <ArrowRight size={16} />
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           </section>
 
-          <section className="mt-9">
-            <div className="mb-5">
-              <h2 className="text-lg font-bold text-[#101915]">
-                Quick actions
-              </h2>
+          {/* QUICK ACTIONS */}
+          <section className="mt-10">
+            <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#4f9f70]">
+                  Administration tools
+                </p>
 
-              <p className="mt-1 text-sm text-gray-500">
-                Go directly to the areas you manage most.
-              </p>
+                <h2 className="mt-1 text-xl font-bold text-[#14251b] sm:text-2xl">
+                  Quick actions
+                </h2>
+
+                <p className="mt-1 text-sm text-gray-500">
+                  Everything you need to manage your hospital.
+                </p>
+              </div>
+
+              <span className="text-xs font-medium text-gray-400">
+                5 management areas
+              </span>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {quickActions.map((action) => {
+              {quickActions.map((action, index) => {
                 const Icon = action.icon;
 
                 return (
@@ -814,18 +982,20 @@ function AdminDashboard() {
                     type="button"
                     key={action.title}
                     onClick={() => navigate(action.path)}
-                    className="group flex items-center gap-4 rounded-2xl border border-gray-100 bg-white p-5 text-left transition hover:border-[#bfe8d0] hover:shadow-md hover:shadow-[#101915]/5"
+                    className={`group relative flex min-h-[125px] items-center gap-4 overflow-hidden rounded-2xl border border-[#e2eee6] bg-white p-5 text-left transition duration-300 hover:-translate-y-1 hover:border-[#9ed3b1] hover:shadow-lg hover:shadow-[#174b32]/[0.06] sm:p-6 ${
+                      index === 0 ? "xl:rounded-tl-[26px]" : ""
+                    }`}
                   >
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#e8f5ee] transition group-hover:bg-[#bfe8d0]">
-                      <Icon
-                        size={22}
-                        strokeWidth={1.8}
-                        className="text-[#286b45]"
-                      />
+                    <span className="absolute right-4 top-3 text-4xl font-black text-[#edf5ef] transition group-hover:text-[#dcefe2]">
+                      {action.number}
+                    </span>
+
+                    <div className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#e8f5ee] text-[#286b45] transition duration-300 group-hover:bg-[#bfe8d0] group-hover:scale-105">
+                      <Icon size={23} strokeWidth={1.8} />
                     </div>
 
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-[#101915]">
+                    <div className="relative z-10 min-w-0 flex-1">
+                      <p className="font-bold text-[#193d2a]">
                         {action.title}
                       </p>
 
@@ -835,8 +1005,8 @@ function AdminDashboard() {
                     </div>
 
                     <ArrowUpRight
-                      size={18}
-                      className="shrink-0 text-gray-300 transition group-hover:text-[#3e8b5c]"
+                      size={19}
+                      className="relative z-10 shrink-0 text-gray-300 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#327b50]"
                     />
                   </button>
                 );
@@ -844,13 +1014,18 @@ function AdminDashboard() {
             </div>
           </section>
 
-          <footer className="mt-10 flex flex-col gap-2 border-t border-gray-200 py-6 text-xs text-gray-400 sm:flex-row sm:items-center sm:justify-between">
+          {/* FOOTER */}
+          <footer className="mt-12 flex flex-col gap-3 border-t border-[#e0ebe3] py-7 text-xs text-gray-400 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <HeartPulse size={16} className="text-[#4f9f70]" />
-              <span>CareFlow Hospital Management</span>
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e8f5ee] text-[#327b50]">
+                <HeartPulse size={17} />
+              </div>
+              <span className="font-semibold text-[#45614e]">
+                CareFlow Hospital Management
+              </span>
             </div>
 
-            <p>Administrative overview</p>
+            <p>Administrative overview · Manage with confidence</p>
           </footer>
         </div>
       </main>
