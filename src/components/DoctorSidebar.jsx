@@ -113,6 +113,20 @@ function DoctorSidebar() {
                   Dashboard
                 </span>
               </NavLink>
+              <NavLink
+                to="/doctor/announcements"
+                className={navLinkClass}
+                onClick={closeSidebar}
+              >
+                <LayoutDashboard
+                  size={19}
+                  strokeWidth={1.8}
+                />
+
+                <span>
+                  Announcements
+                </span>
+              </NavLink>
 
               <NavLink
                 to="/doctor/allappointments"

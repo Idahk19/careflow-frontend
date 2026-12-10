@@ -26,6 +26,7 @@ import Home from "./pages/Home";
 import About from "./pages/About"
 import Contact from "./pages/Contact"
 import AddAnnouncements from "./pages/AddAnnouncements";
+import DoctorAnnouncements from "./pages/DoctorAnnouncements";
 
 function App() {
   return (
@@ -57,6 +58,7 @@ function App() {
         <Route path="/doctor/appointments/:appointmentId/feedback" element={<DoctorAppointmentFeedback />}/>
         <Route path="/doctor/feedback" element={<DoctorsFeedback />} />
         <Route path="/patient/my-feedback" element={<PatientFeedback />}/>
+        <Route path="/doctor/announcements" element={<DoctorAnnouncements />} />
       </Routes>
     </BrowserRouter>
   );
